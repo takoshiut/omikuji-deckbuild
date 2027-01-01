@@ -298,7 +298,7 @@ const knot='<svg viewBox="0 0 34 58" aria-hidden="true"><path d="M13 14 5 50l9 4
 let base=null;const setBase=c=>{base=structuredClone(c);try{localStorage.odb_omikujiBase=JSON.stringify(base)}catch{}};
 const hb=(k,t)=>`<button class="q" data-help="${k}" aria-label="${t}の説明">？</button>`;
 const save=()=>{try{localStorage.odb_omikuji2=JSON.stringify({C,S})}catch{}};
-function side(x){const p=S.pl[x];return`<div class="who"><span>${name(x)}${S.cur===x&&S.over===null?'の手番':''}${x!==me()?`<small>デッキ${deckOf(p).length} <i class="fd">捨て札${p.disc.length}</i> 賽銭${p.coin}</small>`:''}</span>${x===me()?hb('point','得点'):''}<b>${p.pts} / ${C.goal}点</b></div><div class="rope">${Array.from({length:C.goal},(_,k)=>`<i class="${k<p.pts&&k>=shown[x]?'new':''}">${k<p.pts?knot:empty}</i>`).join('')}</div>`}
+function side(x){const p=S.pl[x];return`<div class="who"><span>${name(x)}${S.cur===x&&S.over===null?'の手番':''}${x!==me()?`<small>山札${p.draw.length} <i class="fd">捨て札${p.disc.length}</i> 賽銭${p.coin}</small>`:''}</span>${x===me()?hb('point','得点'):''}<b>${p.pts} / ${C.goal}点</b></div><div class="rope">${Array.from({length:C.goal},(_,k)=>`<i class="${k<p.pts&&k>=shown[x]?'new':''}">${k<p.pts?knot:empty}</i>`).join('')}</div>`}
 function render(){
  const m=me(),p=S.pl[m],q=S.pl[1-m],L=S.last,on=myTurn()&&S.over===null;
  $('foe').innerHTML=side(1-m);$('mine').innerHTML=side(m);shown=S.pl.map(p=>p.pts);
@@ -338,10 +338,10 @@ function use(){const i=S.pl[S.cur].hand[sel],o=i?options(S,i):[];if(!o.length||!
  if(o.length===1&&(i==='musu'||!o[0].length))return go(o[0]);
  choose({musu:'どれを結ぶ？',love:'どの札の相方を探す？',health:'どれを除外する？',trip:'どれを捨てる？'}[i],o.map((a,k)=>optRow(k,a[0],a.map(nm).join('と'),i==='musu'?(ill(a[0])?'ゲームから除外する。点は入らない。':tieVal(a)+'点'):need(a[0])+text(a[0]))).join(''),k=>go(o[k]),cancel)}
 function slot(k){const i=S.market[k];if(!i)return;const ok=myTurn()&&canBuy(S,k);
- open(`<h2>市場の札</h2><div class="opt"><button disabled style="opacity:1">${face(i)}<span><b>${need(i)}${nm(i)}</b>${text(i)}</span></button></div><p class="mini" style="margin-top:12px">${ill(i)?'指名購入はできません。くじ引き購入で当たるとデッキに入ります。':C.way==='lot'?'くじ引き購入で当たると手に入ります。':ok?'買った札は捨て札に入り、市場はすぐ補充されます。':`価格は${priceNow(S,i)}賽銭です。今は購入できません。`}</p><div class="row"><button class="lite" data-x>閉じる</button>${ok?`<button class="go" id="kBuy">指名購入（${priceNow(S,i)}賽銭）</button>`:''}</div>`);
+ open(`<h2>市場の札</h2><div class="opt"><button disabled style="opacity:1">${face(i)}<span><b>${need(i)}${nm(i)}</b>${text(i)}</span></button></div><p class="mini" style="margin-top:12px">${ill(i)?'指名購入はできません。くじ引き購入で当たると捨て札に入ります。':C.way==='lot'?'くじ引き購入で当たると手に入ります。':ok?'買った札は捨て札に入り、市場はすぐ補充されます。':`価格は${priceNow(S,i)}賽銭です。今は購入できません。`}</p><div class="row"><button class="lite" data-x>閉じる</button>${ok?`<button class="go" id="kBuy">指名購入（${priceNow(S,i)}賽銭）</button>`:''}</div>`);
  if(ok)$('kBuy').onclick=()=>{undo=[];const from=slotBox(k);buy(S,k);shut();render();fly(i,from,S.cur)}}
 function shake(){if(!myTurn()||!canLot(S))return;undo=[];const i=lottery(S);render();
- open(`<div class="box">${BOX}${face(i)}<p><b>${nm(i)}</b><br>${ill(i)?nm(i)+'がデッキに入りました。結べば厄落としできます。':'捨て札に加えました。'}</p></div>${closeB}`);
+ open(`<div class="box">${BOX}${face(i)}<p><b>${nm(i)}</b><br>${ill(i)?nm(i)+'が捨て札に入りました。結べば除外できます。':'捨て札に加えました。'}</p></div>${closeB}`);
  after(()=>fly(i,{left:innerWidth/2-26,top:innerHeight/2-43,width:52,height:86},S.cur))}
 // 目標点到達・同点延長の演出。閉じると続きへ進む
 const BELL='<svg class="bell" viewBox="0 0 92 104" aria-hidden="true"><path d="M42 0h8v26h-8z" fill="#fffdf8"/><path d="M42 6l8 5v5l-8-5zM42 16l8 5v5l-8-5z" fill="#b92b1a"/><circle cx="46" cy="62" r="38" fill="#f0cf8a"/><path d="M46 24a38 38 0 0 1 0 76 52 52 0 0 0 0-76z" fill="#c99c4b"/><path d="M9 58h74v9H9z" fill="#a87930"/><path d="M42 72h8v20h-8z" fill="#241512"/><circle cx="46" cy="74" r="8" fill="#241512"/></svg>';
