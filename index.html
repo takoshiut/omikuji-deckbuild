@@ -149,7 +149,7 @@ const CARDS={
  love:{n:'恋愛',cost:1,start:0,price:2,w:3,s:'相方',c:'#a3265f',t:'手札の吉札1枚を選び、同じ札を山札か捨て札から手札に加える。'},
  study:{n:'学問',cost:1,start:0,price:3,w:3,s:'引く',c:'#1d4a3a',t:()=>`山札から${C.studyDraw}枚引く。`},
  money:{n:'金運',cost:1,start:0,price:3,w:2,s:'1点獲得',c:'#7a5200',t:'1点を得る。使ったらゲームから除外。'},
- work:{n:'仕事',cost:0,start:0,price:5,w:1,s:'気力+',c:'#7a5200',t:()=>`気力を${C.workKi}増やす${also(C.workDraw)}。`},
+ work:{n:'願望',cost:0,start:0,price:5,w:1,s:'気力+',c:'#7a5200',t:()=>`気力を${C.workKi}増やす${also(C.workDraw)}。`},
  trade:{n:'商売',cost:0,start:0,price:3,w:3,s:'賽銭',c:'#7a5200',t:()=>`賽銭を${C.tradeCoin}得る${also(C.tradeDraw)}。`},
  health:{n:'健康',cost:1,start:0,price:2,w:3,s:'除外',c:'#1d4a3a',t:()=>`手札1枚をゲームから除外する${also(C.healthDraw)}。`},
  trip:{n:'旅立ち',cost:0,start:0,price:1,w:3,s:'入替',c:'#1d4a3a',t:()=>`手札1枚を捨てて、${C.tripDraw}枚引く。`},
@@ -388,7 +388,7 @@ function resume(){$('title').hidden=true;render();cheer().then(next)}
 // 進行中の対戦があるときだけ確かめてから新しく始める
 function begins(mode){const go=()=>{C.mode=mode;fresh()};if(!live())return go();
  open('<h2>新しく始める？</h2><p>途中の対戦は消えます。</p><div class="row"><button class="lite" data-x>やめる</button><button class="go" id="nGo">新しく始める</button></div>');$('nGo').onclick=go}
-const NUM=[['goal','勝利に必要な点',1,20],['hand','手番の初めの手札の枚数',1,10],['energy','毎手番の気力',1,10],['income','毎手番の賽銭',0,20],['slots','市場に並ぶ枚数',1,8],['lot','くじ引き購入の賽銭',1,20],['swap','市場の入替えの賽銭（0でなし）',0,20],['bonus','後攻の最初の追加枚数',0,5],['keep','手番の終わりに残せる枚数',0,10],['musuDraw','結ぶで引く枚数',0,5],['daiKi','大吉を結んだとき増える気力',0,5],['studyDraw','学問で引く枚数',0,6],['workKi','仕事で増える気力',0,5],['workDraw','仕事で引く枚数',0,5],['tradeCoin','商売で得る賽銭',0,10],['healthDraw','健康で引く枚数',0,5],['tripDraw','旅立ちで引く枚数',0,6],['fightKyo','争い事で送る枚数',0,10],['badPts','大凶1枚で相手に入る点',0,10]];
+const NUM=[['goal','勝利に必要な点',1,20],['hand','手番の初めの手札の枚数',1,10],['energy','毎手番の気力',1,10],['income','毎手番の賽銭',0,20],['slots','市場に並ぶ枚数',1,8],['lot','くじ引き購入の賽銭',1,20],['swap','市場の入替えの賽銭（0でなし）',0,20],['bonus','後攻の最初の追加枚数',0,5],['keep','手番の終わりに残せる枚数',0,10],['musuDraw','結ぶで引く枚数',0,5],['daiKi','大吉を結んだとき増える気力',0,5],['studyDraw','学問で引く枚数',0,6],['workKi','願望で増える気力',0,5],['workDraw','願望で引く枚数',0,5],['tradeCoin','商売で得る賽銭',0,10],['healthDraw','健康で引く枚数',0,5],['tripDraw','旅立ちで引く枚数',0,6],['fightKyo','争い事で送る枚数',0,10],['badPts','大凶1枚で相手に入る点',0,10]];
 function settings(){
  const inp=(id,v,a,b)=>`<input id="${id}" type="number" inputmode="numeric" min="${a}" max="${b}" value="${v}"`;
  open(`<h2>ルールの調整</h2><div class="set">${NUM.map(([k,t,a,b])=>`<label for="s-${k}">${t}</label>${inp('s-'+k,C[k],a,b)}>`).join('')}</div>
