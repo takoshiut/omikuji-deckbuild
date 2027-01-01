@@ -155,9 +155,9 @@ const CARDS={
  sho:{n:'小吉',luck:1,pts:1,start:3,price:2,w:0,s:'1点',c:'#b92b1a'},
  musu:{n:'結ぶ',cost:1,start:2,price:2,w:1,s:'得点',c:'#241512',t:()=>`同じ吉札2枚で得点${C.musuDraw?`し、${C.musuDraw}枚引く`:'する'}。${C.daiKi?`大吉なら気力+${C.daiKi}。`:''}または、凶か大凶を1枚除外する。`},
  love:{n:'恋愛',cost:1,start:0,price:2,w:3,s:'相方',c:'#a3265f',t:'手札の吉札1枚を選び、同じ札を山札か捨て札から手札に加える。'},
- study:{n:'学問',cost:1,start:0,price:3,w:3,s:'引く',c:'#1d4a3a',t:()=>`山札から${C.studyDraw}枚引く。`},
+ study:{n:'学問',cost:1,start:0,price:2,w:3,s:'引く',c:'#1d4a3a',t:()=>`山札から${C.studyDraw}枚引く。`},
  money:{n:'金運',cost:1,start:0,price:3,w:2,s:'1点獲得',c:'#7a5200',t:'1点を得る。使ったらゲームから除外。'},
- work:{n:'願望',cost:0,start:0,price:5,w:1,s:'気力+',c:'#7a5200',t:()=>`気力を${C.workKi}増やす${also(C.workDraw)}。`},
+ work:{n:'願望',cost:0,start:0,price:3,w:2,s:'気力+',c:'#7a5200',t:()=>`気力を${C.workKi}増やす${also(C.workDraw)}。`},
  trade:{n:'商売',cost:0,start:0,price:3,w:3,s:'賽銭',c:'#7a5200',t:()=>`賽銭を${C.tradeCoin}得る${also(C.tradeDraw)}。`},
  health:{n:'健康',cost:1,start:0,price:2,w:3,s:'除外',c:'#1d4a3a',t:()=>`手札1枚をゲームから除外する${also(C.healthDraw)}。`},
  trip:{n:'旅立ち',cost:0,start:0,price:1,w:3,s:'入替',c:'#1d4a3a',t:()=>`手札1枚を捨てて、${C.tripDraw}枚引く。`},
@@ -166,8 +166,8 @@ const CARDS={
  bad:{n:'大凶',start:0,w:0,s:'失点',c:'#16100e',t:()=>`使えない札。手番の終わりに手札にあると、1枚につき相手に${C.badPts}点入る${C.badGo==='out'?'（そのあと除外）':''}。「結ぶ」か「健康」で除外できる。`}};
 const IDS=Object.keys(CARDS);
 // 遊びながら決まったルール。調整画面には出さない
-const FIXED={refill:'fill',way:'both',pair:'same',tie:'keep',last:'round',send:'bad',badGo:'stay',sale:0,tradeDraw:0};
-const defaults=()=>({goal:10,hand:6,energy:3,income:3,slots:6,lot:2,swap:1,bonus:2,coin2:2,keep:2,refill:'fill',studyDraw:3,workKi:1,workDraw:1,tradeCoin:3,tradeDraw:0,sale:0,fightKyo:1,badPts:2,send:'bad',badGo:'stay',last:'round',cpu:'normal',healthDraw:1,tripDraw:2,musuDraw:1,daiKi:2,way:'both',pair:'same',tie:'keep',mode:'cpu',cards:Object.fromEntries(IDS.map(i=>[i,{pts:CARDS[i].pts,cost:CARDS[i].cost,start:CARDS[i].start,price:CARDS[i].price,w:CARDS[i].w}]))});
+const FIXED={refill:'fill',way:'both',pair:'same',tie:'keep',last:'round',send:'bad',badGo:'stay',sale:0};
+const defaults=()=>({goal:10,hand:6,energy:3,income:3,slots:6,lot:2,swap:1,bonus:2,coin2:2,keep:2,refill:'fill',studyDraw:3,workKi:1,workDraw:1,tradeCoin:3,tradeDraw:1,sale:0,fightKyo:1,badPts:2,send:'bad',badGo:'stay',last:'round',cpu:'normal',healthDraw:1,tripDraw:2,musuDraw:1,daiKi:2,way:'both',pair:'same',tie:'keep',mode:'cpu',cards:Object.fromEntries(IDS.map(i=>[i,{pts:CARDS[i].pts,cost:CARDS[i].cost,start:CARDS[i].start,price:CARDS[i].price,w:CARDS[i].w}]))});
 let C=defaults();
 const cost=i=>C.cards[i].cost??99,pts=i=>C.cards[i].pts||0,luck=i=>!!CARDS[i].luck,ill=i=>i==='kyo'||i==='bad',nm=i=>CARDS[i].n;
 const uniq=a=>IDS.filter(i=>a.includes(i)),count=(a,i)=>a.filter(x=>x===i).length;
@@ -247,7 +247,7 @@ function aiMove(s){const p=s.pl[s.cur],h=p.hand,has=i=>h.includes(i),op=i=>has(i
  if(op('money').length)return['money',[]];
  const spare=p.energy-(has('musu')?cost('musu'):0);
  if(has('musu')&&spare>=cost('love')){const o=op('love').filter(a=>count(h,a[0])===1).sort((a,b)=>pts(b[0])-pts(a[0]))[0];if(o&&pts(o[0])>v)return['love',o]}
- if(spare>=cost('study')&&op('study').length&&!v)return['study',[]];
+ if(spare>=cost('study')&&op('study').length&&(!v||W.m&&W.m[0]>0&&p.draw.length+p.disc.length>1))return['study',[]];
  if(v)return['musu',best];
  const junk=sick?'bad':has('kyo')?'kyo':has('sho')&&deckOf(p).some(i=>i==='dai'||i==='chu')?'sho':null;
  if(junk&&op('health').length)return['health',[junk]];
@@ -256,8 +256,10 @@ function aiMove(s){const p=s.pl[s.cur],h=p.hand,has=i=>h.includes(i),op=i=>has(i
  if(best)return['musu',best];return null}
 // 買い物の基準。札ごとに[基本の値打ち, 持っている枚数による増減]。k,q,r,z,e は買う・待つ・入替えるの境目
 const W0={dai:[6,3],chu:[4.5,2],sho:[1.5,0],musu:[7,3],love:[5,-1],study:[5.4,-.5],money:[5.5,0],work:[5.6,-.4],trade:[4.9,-1.1],health:[5,-1.5],trip:[4.4,-1],fight:[5,-.7],kyo:[-4,0],bad:[-6,0],k:[.2,4.5],q:[7,3],r:[3.4,2],z:[0,14],e:[0,0]};
-// 鬼つよの先読みに使う基準（自己対戦で鍛えた値）
-const W1={dai:[8.77,3.27],chu:[-1.79,2.5],sho:[1.5,0],musu:[5.63,3],love:[1.22,-4.55],study:[2.57,-0.73],money:[3.52,0.59],work:[2.7,1.04],trade:[2.19,-2.13],health:[3.99,-1.97],trip:[3.65,-1.59],fight:[9.49,-0.58],kyo:[-4,0],bad:[-6,0],k:[0.19,6.98],q:[7.16,4.08],r:[3.5,4.14],z:[0.24,19.82],e:[-0.21,0]};
+// 鬼つよの先読みに使う基準（自己対戦で鍛えた値）。大吉＋争い事、ぶん回し、速攻の3つの型を順に使う
+const W1=[{dai:[8.77,3.27],chu:[-1.79,2.5],sho:[1.5,0],musu:[11.18,2.17],love:[1.77,-4.55],study:[2.57,-0.73],money:[3.52,0.59],work:[2.7,1.04],trade:[4.17,-2.13],health:[2.73,-2.44],trip:[3.65,-1.59],fight:[9.49,-0.58],kyo:[-4,0],bad:[-6,0],k:[0.2,7.42],q:[8.74,4.08],r:[3.5,4.14],z:[0.24,21.22],e:[-0.21,0],m:[-1,0]},
+ {dai:[6,3],chu:[4.5,0.63],sho:[1.5,0],musu:[4.83,3],love:[5,-1],study:[7.03,-0.5],money:[1.98,0.97],work:[7.64,-0.4],trade:[11.11,-1.55],health:[7,-1.51],trip:[3.8,-1.58],fight:[0.66,-0.32],kyo:[-4,0],bad:[-6,0],k:[0.15,5.64],q:[7,2.24],r:[4.4,0.47],z:[0,14],e:[0,0],m:[-5.5,0]},
+ {dai:[7.03,2.95],chu:[1.12,2.61],sho:[1.5,0],musu:[5.63,3],love:[2.59,-4.28],study:[3,-0.73],money:[0.1,0.88],work:[2.29,1.77],trade:[3.67,-2.28],health:[1.1,-2.67],trip:[3.65,-1.26],fight:[8,0.9],kyo:[-4,0],bad:[-6,0],k:[0.21,7.59],q:[8.77,3.47],r:[3.64,4.72],z:[0.44,18.71],e:[-0.19,0],m:[-3.26,0]}];
 let W=W0;
 function aiShop(s){const w=W,p=s.pl[s.cur],d=deckOf(p),n=i=>count(d,i),big=Math.max(0,d.length-w.z[1])*w.z[0],late=s.turn*w.e[0];
  const val=i=>!i?0:i==='musu'?(n(i)/d.length<w.k[0]?w.musu[0]:w.musu[1])-big:w[i][0]+w[i][1]*n(i)-(i==='dai'||i==='chu'?big*.5:big)+(i==='dai'||i==='money'?late:0);
@@ -281,16 +283,16 @@ const copy=s=>({...s,log:[],market:[...s.market],pl:s.pl.map(p=>({...p,draw:shuf
 function trial(s,a,me){const t=copy(s);if(!a)endTurn(t);else if(a[0]==='end')endTurn(t,[...a[1]]);else act(t,a);const cap=s.turn+24;
  while(t.over===null&&t.turn<cap){let k=0,m;while(k++<70&&t.over===null&&(m=turnAct(t)))act(t,m);if(t.over===null)endTurn(t)}
  const d=t.pl[me].pts-t.pl[1-me].pts;return(t.over===null?.5:t.over===me?1:0)+Math.max(-10,Math.min(10,d))*.01}
-// 候補の手を少しずつ試す。step回ごとに見込みの薄い候補を外す
-function search(s,acts,step){let c=acts.map(a=>({a,v:0,n:0})),r=0;const me=s.cur,rank=()=>c.sort((x,y)=>y.v/y.n-x.v/x.n);
- return{one:c.length<2,round(){for(const x of c){x.v+=trial(s,x.a,me);x.n++}if(++r%step===0&&c.length>2)c=rank().slice(0,Math.max(2,Math.ceil(c.length*.6)))},best:()=>c.length>1?rank()[0].a:c[0].a}}
+// 候補の手を少しずつ試す。ws=先読みで使う基準（1回ごとに切り替える）。step回ごとに見込みの薄い候補を外す
+function search(s,acts,step,ws){let c=acts.map(a=>({a,v:0,n:0})),r=0;const me=s.cur,rank=()=>c.sort((x,y)=>y.v/y.n-x.v/x.n);
+ return{one:c.length<2,round(){W=ws[r%ws.length];for(const x of c){x.v+=trial(s,x.a,me);x.n++}if(++r%step===0&&c.length>2)c=rank().slice(0,Math.max(2,Math.ceil(c.length*.6)))},best:()=>c.length>1?rank()[0].a:c[0].a}}
 // 残す札の組み合わせ
 function keepSets(s){const c=s.pl[s.cur].hand.filter(i=>!ill(i)),o=[[]],seen=new Set(['']);
  const add=(from,set)=>{for(let k=from;k<c.length&&set.length<C.keep;k++){const n=[...set,c[k]],id=[...n].sort().join();if(!seen.has(id)){seen.add(id);o.push(n)}add(k+1,n)}};add(0,[]);return o.slice(0,40).map(k=>['end',k])}
 // つよいと鬼つよの考え方。ms=1手に使う時間、step=候補をしぼる間隔、keep=残す札も試すか、w=先読みの基準
-const LV={hard:{ms:160,step:8,w:W0},oni:{ms:900,step:24,keep:true,w:W1}};
-const moves=(s,lv)=>search(s,[...legal(s),null],LV[lv].step),keeps=s=>search(s,keepSets(s),LV.oni.step);
-const rounds=(q,lv,n)=>{W=LV[lv].w;while(n-->0)q.round();W=W0};
+const LV={hard:{ms:160,step:8,w:[W0]},oni:{ms:900,step:24,keep:true,w:W1}};
+const moves=(s,lv)=>search(s,[...legal(s),null],LV[lv].step,LV[lv].w),keeps=s=>search(s,keepSets(s),LV.oni.step,LV.oni.w);
+const rounds=(q,lv,n)=>{while(n-->0)q.round();W=W0};
 const farAhead=s=>{const a=s.pl[s.cur].pts;return a>=C.goal&&a-s.pl[1-s.cur].pts>=10};
 // まとめて考える（検証用）。画面では ponder で少しずつ考える
 const cpuAct=(s,lv,n=20)=>{if(farAhead(s))return null;if(!LV[lv])return turnAct(s);const q=moves(s,lv);if(!q.one)rounds(q,lv,n);return q.best()};
@@ -377,10 +379,11 @@ function next(){sel=null;if(S.over!==null){render();return finish()}
  if(two()&&S.turn>1){render();$('hand').innerHTML='';open(`<h2>${name(S.cur)}の手番</h2><p>端末を渡してください。</p><div class="row"><button class="go" data-x>手札を見る</button></div>`,1);dlg.addEventListener('close',render,{once:true});return}
  render();if(!myTurn())cpu()}
 async function ponder(q,lv,ms,id){if(q.one)return q.best();const end=Date.now()+ms;let n=0;
- while(run===id&&(Date.now()<end||n<10)){const t=Date.now()+14;W=LV[lv].w;do{q.round();n++}while(Date.now()<t);W=W0;await new Promise(r=>setTimeout(r))}return q.best()}
-const cpuMove=async(s,id)=>{const lv=C.cpu;if(farAhead(s))return null;return LV[lv]?ponder(moves(s,lv),lv,LV[lv].ms,id):turnAct(s)};
+ while(run===id&&(Date.now()<end||n<10)){const t=Date.now()+14;do{q.round();n++}while(Date.now()<t);W=W0;await new Promise(r=>setTimeout(r))}return q.best()}
+// 札をたくさん使う手番が長くなりすぎないよう、手数が増えるほど1手の時間を短くする
+const cpuMove=async(s,id,k)=>{const lv=C.cpu;if(farAhead(s))return null;return LV[lv]?ponder(moves(s,lv),lv,Math.max(160,LV[lv].ms-70*Math.max(0,k-4)),id):turnAct(s)};
 async function cpu(){const id=++run,wait=ms=>new Promise(r=>setTimeout(r,ms));let k=0,m;await wait(600);
- while(run===id&&S.over===null&&k++<80&&(m=await cpuMove(S,id))&&run===id){const x=S.cur,from=m[1]==='fight'?box($('seen').querySelector('i')):null;act(S,m);render();if(m[0]==='shop'&&m[1][0]==='swap')flip();else if(m[0]==='shop')fly(S.last.i,slotBox(S.slot),x);else if(m[1]==='fight')fly(C.send,from||box($('seen')),1-x,C.fightKyo);if(S.event){await wait(500);await cheer();if(run!==id)return}await wait(C.cpu==='oni'?(m[0]==='shop'||m[1]==='fight'?700:250):m[0]==='shop'||m[1]==='fight'?1100:Math.max(300,1000-60*k))}
+ while(run===id&&S.over===null&&k++<80&&(m=await cpuMove(S,id,k))&&run===id){const x=S.cur,from=m[1]==='fight'?box($('seen').querySelector('i')):null;act(S,m);render();if(m[0]==='shop'&&m[1][0]==='swap')flip();else if(m[0]==='shop')fly(S.last.i,slotBox(S.slot),x);else if(m[1]==='fight')fly(C.send,from||box($('seen')),1-x,C.fightKyo);if(S.event){await wait(500);await cheer();if(run!==id)return}await wait(C.cpu==='oni'?(m[0]==='shop'||m[1]==='fight'?700:250):m[0]==='shop'||m[1]==='fight'?1100:Math.max(300,1000-60*k))}
  if(run!==id)return;if(S.over!==null)return finish();
  const keep=LV[C.cpu]?.keep?(await ponder(keeps(S),C.cpu,500,id))[1]:undefined;if(run!==id)return;
  const x=S.cur,was=S.pl[x].hand.length;endTurn(S,keep);undo=[];if(S.over!==null){render();return finish()}render();if(was>S.pl[x].hand.length)land(x,was-S.pl[x].hand.length);await cheer()}
@@ -410,7 +413,7 @@ function resume(){$('title').hidden=true;render();cheer().then(next)}
 // 進行中の対戦があるときだけ確かめてから新しく始める
 function begins(mode){const go=()=>{C.mode=mode;fresh()};if(!live())return go();
  open('<h2>新しく始める？</h2><p>途中の対戦は消えます。</p><div class="row"><button class="lite" data-x>やめる</button><button class="go" id="nGo">新しく始める</button></div>');$('nGo').onclick=go}
-const NUM=[['goal','勝利に必要な点',1,20],['hand','手番の初めの手札の枚数',1,10],['energy','毎手番の気力',1,10],['income','毎手番の賽銭',0,20],['slots','市場に並ぶ枚数',1,8],['lot','くじ引き購入の賽銭',1,20],['swap','市場の入替えの賽銭（0でなし）',0,20],['bonus','後攻の最初の追加枚数',0,5],['coin2','後攻が最初に多く持つ賽銭',0,20],['keep','手番の終わりに残せる枚数',0,10],['musuDraw','結ぶで引く枚数',0,5],['daiKi','大吉を結んだとき増える気力',0,5],['studyDraw','学問で引く枚数',0,6],['workKi','願望で増える気力',0,5],['workDraw','願望で引く枚数',0,5],['tradeCoin','商売で得る賽銭',0,10],['healthDraw','健康で引く枚数',0,5],['tripDraw','旅立ちで引く枚数',0,6],['fightKyo','争い事で送る枚数',0,10],['badPts','大凶1枚で相手に入る点',0,10]];
+const NUM=[['goal','勝利に必要な点',1,20],['hand','手番の初めの手札の枚数',1,10],['energy','毎手番の気力',1,10],['income','毎手番の賽銭',0,20],['slots','市場に並ぶ枚数',1,8],['lot','くじ引き購入の賽銭',1,20],['swap','市場の入替えの賽銭（0でなし）',0,20],['bonus','後攻の最初の追加枚数',0,5],['coin2','後攻が最初に多く持つ賽銭',0,20],['keep','手番の終わりに残せる枚数',0,10],['musuDraw','結ぶで引く枚数',0,5],['daiKi','大吉を結んだとき増える気力',0,5],['studyDraw','学問で引く枚数',0,6],['workKi','願望で増える気力',0,5],['workDraw','願望で引く枚数',0,5],['tradeCoin','商売で得る賽銭',0,10],['tradeDraw','商売で引く枚数',0,5],['healthDraw','健康で引く枚数',0,5],['tripDraw','旅立ちで引く枚数',0,6],['fightKyo','争い事で送る枚数',0,10],['badPts','大凶1枚で相手に入る点',0,10]];
 function settings(){
  const inp=(id,v,a,b)=>`<input id="${id}" type="number" inputmode="numeric" min="${a}" max="${b}" value="${v}"`;
  open(`<h2>ルールの調整</h2><div class="set">${NUM.map(([k,t,a,b])=>`<label for="s-${k}">${t}</label>${inp('s-'+k,C[k],a,b)}>`).join('')}</div>
@@ -472,9 +475,9 @@ function boot(d){let o=d?.S?d:null;if(!o)try{o=JSON.parse(localStorage.odb_omiku
  // なくなった札を使っている途中の対戦は続けられないので、設定だけ引き継ぐ
  if(o?.S?.pl&&[...o.S.market,...o.S.pl.flatMap(p=>[...deckOf(p),...p.out])].some(i=>i&&!CARDS[i]))o.S=null;
  // 初期値を更新した版。一度だけ新しい初期値にそろえる（同じ設定で遊んでいる対戦は残す）
- const V='11',flat=c=>JSON.stringify(NUM.map(([k])=>c[k]).concat(IDS.map(i=>['pts','cost','start','price','w'].map(f=>c.cards[i][f]??0))));
+ const V='12',flat=c=>JSON.stringify(NUM.map(([k])=>c[k]).concat(IDS.map(i=>['pts','cost','start','price','w'].map(f=>c.cards[i][f]??0))));
  try{const v=localStorage.odb_omikujiV;localStorage.odb_omikujiV=V;
-  if(['8','9','10'].includes(v)){for(const c of[base,o?.C])if(good(c)){if(c.cards.chu.w===3)c.cards.chu.w=4;if(c.cards.fight.price===3)c.cards.fight.price=5}if(good(base))setBase(base)} // 中吉の出やすさ3→4、争い事の価格3→5。自分で変えた値と対戦は残す
+  if(['8','9','10','11'].includes(v)){for(const c of[base,o?.C])if(good(c)){const q=c.cards;c.tradeDraw=1;if(q.study.price===3)q.study.price=2;if(q.work.price===5)q.work.price=3;if(q.work.w===1)q.work.w=2;if(c.cards.chu.w===3)c.cards.chu.w=4;if(c.cards.fight.price===3)c.cards.fight.price=5}if(good(base))setBase(base)} // 中吉の出やすさ3→4、争い事の価格3→5、ぶん回し向けの調整（学問2銭、願望3銭・出やすさ2、商売で1枚引く）。自分で変えた値と対戦は残す
   else if(v!==V){base=null;if(good(o?.C))o.C.last='round';if(!good(o?.C)||flat(o.C)!==flat(defaults()))o=null;setBase(defaults())}
   // 直した設定はここで保存する（タイトルを見ただけで閉じても、次に古い値へ戻らないように）
   if(v!==V){if(o?.C)localStorage.odb_omikuji2=JSON.stringify({C:o.C,S:o.S||null});else delete localStorage.odb_omikuji2}}catch{}
