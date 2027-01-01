@@ -147,20 +147,19 @@ const CARDS={
  sho:{n:'小吉',luck:1,pts:1,start:3,price:2,w:0,s:'1点',c:'#b92b1a'},
  musu:{n:'結ぶ',cost:1,start:2,price:2,w:1,s:'得点',c:'#241512',t:()=>`吉札2枚を結んで点を得る${also(C.musuDraw)}。${C.daiKi?`大吉どうしなら気力も${C.daiKi}増える。`:''}または凶1枚を結んで除外する（0点、引かない）。`},
  love:{n:'恋愛',cost:1,start:0,price:2,w:3,s:'相方',c:'#a3265f',t:'手札の吉札1枚を選び、同じ札を山札か捨て札から手札に加える。'},
- lost:{n:'失せ物',cost:1,start:0,price:3,w:0,s:'回収',c:'#1d4a3a',t:'捨て札から1枚選び、手札に戻す。'},
  study:{n:'学問',cost:1,start:0,price:3,w:3,s:'引く',c:'#1d4a3a',t:()=>`山札から${C.studyDraw}枚引く。`},
  money:{n:'金運',cost:1,start:0,price:3,w:2,s:'1点獲得',c:'#7a5200',t:'1点を得る。使ったらゲームから除外。'},
  work:{n:'仕事',cost:0,start:0,price:5,w:1,s:'気力を得る',c:'#7a5200',t:()=>`気力を${C.workKi}増やす${also(C.workDraw)}。`},
- wish:{n:'願望',cost:0,start:0,price:6,w:0,s:'気力回復',c:'#7a5200',t:()=>`気力を${C.wishKi}回復する。`},
  trade:{n:'商売',cost:0,start:0,price:3,w:3,s:'賽銭',c:'#7a5200',t:()=>`賽銭を${C.tradeCoin}得る${also(C.tradeDraw)}。`},
  health:{n:'健康',cost:1,start:0,price:2,w:3,s:'除外',c:'#1d4a3a',t:()=>`手札1枚をゲームから除外する${also(C.healthDraw)}（デッキ圧縮）。`},
  trip:{n:'旅立ち',cost:0,start:0,price:1,w:3,s:'入替',c:'#1d4a3a',t:()=>`手札1枚を捨てて、${C.tripDraw}枚引く。`},
  fight:{n:'争い事',cost:1,start:0,price:3,w:2,s:'妨害',c:'#4a2a6b',t:()=>`相手の捨て札に${nm(C.send)}を${C.fightKyo}枚加える。`},
- wait:{n:'待ち人',cost:1,start:0,price:3,w:0,s:'足止め',c:'#4a2a6b',t:'相手は次の番、引く枚数が1枚減る。'},
  kyo:{n:'凶',start:3,w:0,s:'使えない',c:'#5b5350',t:'使えない札。「結ぶ」か「健康」で除外できる。'},
  bad:{n:'大凶',start:0,w:0,s:'失点',c:'#16100e',t:()=>`使えない札。番の終わりに手札にあると、1枚につき相手に${C.badPts}点入る${C.badGo==='out'?'（そのあと除外）':''}。「結ぶ」か「健康」で除外できる。`}};
 const IDS=Object.keys(CARDS);
-const defaults=()=>({goal:10,hand:6,energy:3,income:3,slots:6,lot:2,swap:1,bonus:2,keep:2,refill:'fill',studyDraw:3,workKi:1,workDraw:1,wishKi:2,tradeCoin:3,tradeDraw:0,sale:0,fightKyo:1,badPts:2,send:'bad',badGo:'stay',last:'round',cpu:'normal',healthDraw:1,tripDraw:2,musuDraw:1,daiKi:2,way:'both',pair:'same',tie:'keep',mode:'cpu',cards:Object.fromEntries(IDS.map(i=>[i,{pts:CARDS[i].pts,cost:CARDS[i].cost,start:CARDS[i].start,price:CARDS[i].price,w:CARDS[i].w}]))});
+// 遊びながら決まったルール。調整画面には出さない
+const FIXED={way:'both',pair:'same',tie:'keep',last:'round',send:'bad',badGo:'stay',sale:0,tradeDraw:0};
+const defaults=()=>({goal:10,hand:6,energy:3,income:3,slots:6,lot:2,swap:1,bonus:2,keep:2,refill:'fill',studyDraw:3,workKi:1,workDraw:1,tradeCoin:3,tradeDraw:0,sale:0,fightKyo:1,badPts:2,send:'bad',badGo:'stay',last:'round',cpu:'normal',healthDraw:1,tripDraw:2,musuDraw:1,daiKi:2,way:'both',pair:'same',tie:'keep',mode:'cpu',cards:Object.fromEntries(IDS.map(i=>[i,{pts:CARDS[i].pts,cost:CARDS[i].cost,start:CARDS[i].start,price:CARDS[i].price,w:CARDS[i].w}]))});
 let C=defaults();
 const cost=i=>C.cards[i].cost??99,pts=i=>C.cards[i].pts||0,luck=i=>!!CARDS[i].luck,ill=i=>i==='kyo'||i==='bad',nm=i=>CARDS[i].n;
 const uniq=a=>IDS.filter(i=>a.includes(i)),count=(a,i)=>a.filter(x=>x===i).length;
@@ -169,9 +168,9 @@ const take=(a,i)=>{const k=a.indexOf(i);if(k<0)return false;a.splice(k,1);return
 const deckOf=p=>[...p.draw,...p.hand,...p.disc];
 function draw(p,n){let k=0;while(n-->0){if(!p.draw.length){if(!p.disc.length)break;p.draw=shuffle(p.disc);p.disc=[]}p.hand.push(p.draw.pop());k++}return k}
 function newGame(){
- const mk=()=>({draw:shuffle(IDS.flatMap(i=>Array(C.cards[i].start).fill(i))),hand:[],disc:[],out:[],pts:0,energy:0,less:0,coin:0,got:[]});
+ const mk=()=>({draw:shuffle(IDS.flatMap(i=>Array(C.cards[i].start).fill(i))),hand:[],disc:[],out:[],pts:0,energy:0,coin:0,got:[]});
  const s={pl:[mk(),mk()],cur:0,turn:1,over:null,market:[],last:null,log:[]};for(let k=0;k<C.slots;k++)s.market.push(refill(s));begin(s);return s}
-function begin(s){const p=s.pl[s.cur];s.chain=0;s.buys=0;s.swaps=0;p.energy=C.energy;p.coin+=C.income;const n=C.hand-p.less+(s.turn===2?C.bonus:0);draw(p,C.refill==='fill'?Math.max(0,n-p.hand.length):Math.max(1,n));p.less=0}
+function begin(s){const p=s.pl[s.cur];s.chain=0;s.buys=0;s.swaps=0;p.energy=C.energy;p.coin+=C.income;const n=C.hand+(s.turn===2?C.bonus:0);draw(p,C.refill==='fill'?Math.max(0,n-p.hand.length):Math.max(1,n));}
 // 市場の補充。凶は同時に1枚まで
 function refill(s){const pool=IDS.filter(i=>C.cards[i].w>0&&!(ill(i)&&s.market.some(ill)));if(!pool.length)return null;
  let r=Math.random()*pool.reduce((n,i)=>n+C.cards[i].w,0),k=0;while(k<pool.length-1&&(r-=C.cards[pool[k]].w)>=0)k++;return pool[k]}
@@ -195,7 +194,6 @@ function options(s,i){
   if(C.pair==='any')L.forEach((a,x)=>L.slice(x+1).forEach(b=>o.push([a,b])));
   o.sort((a,b)=>tieVal(b)-tieVal(a));for(const k of['bad','kyo'])if(rest.includes(k))o.push([k]);return o}
  if(i==='love')return L.filter(k=>p.draw.includes(k)||p.disc.includes(k)).map(k=>[k]);
- if(i==='lost')return uniq(p.disc).map(k=>[k]);
  if(i==='health'||i==='trip')return uniq(rest).map(k=>[k]);
  return[[]]}
 const tieVal=a=>ill(a[0])?0:Math.min(...a.map(pts));
@@ -203,15 +201,12 @@ function play(s,i,a){
  const p=s.pl[s.cur],q=s.pl[1-s.cur];take(p.hand,i);p.energy-=cost(i);s.chain=(s.chain||0)+1;let t='';
  if(i==='musu'){const v=tieVal(a);a.forEach(k=>{take(p.hand,k);(ill(k)||C.tie==='out'?p.out:p.disc).push(k)});p.pts+=v;if(!ill(a[0])){draw(p,C.musuDraw);if(a.every(k=>k==='dai'))p.energy+=C.daiKi}t=ill(a[0])?`${nm(a[0])}を結んで厄落とし`:a.map(nm).join('と')+`を結んで${v}点`}
  if(i==='love'){take(p.draw,a[0])?shuffle(p.draw):take(p.disc,a[0]);p.hand.push(a[0]);t=`もう1枚の${nm(a[0])}を手札に`}
- if(i==='lost'){take(p.disc,a[0]);p.hand.push(a[0]);t=`捨て札から${nm(a[0])}を回収`}
  if(i==='money'){p.pts++;t='1点獲得'}
  if(i==='work'){p.energy+=C.workKi;const n=draw(p,C.workDraw);t=`気力を${C.workKi}増やした`+(n?`、${n}枚引いた`:'')}
  if(i==='trade'){p.coin+=C.tradeCoin;const n=draw(p,C.tradeDraw);t=`賽銭を${C.tradeCoin}得た`+(n?`、${n}枚引いた`:'')}
- if(i==='wish'){p.energy+=C.wishKi;t=`気力を${C.wishKi}回復`}
  if(i==='health'){take(p.hand,a[0]);p.out.push(a[0]);const n=draw(p,C.healthDraw);t=`${nm(a[0])}を除外`+(n?`、${n}枚引いた`:'')}
  if(i==='trip'){take(p.hand,a[0]);p.disc.push(a[0]);const n=draw(p,C.tripDraw);t=`${nm(a[0])}を捨てて${n}枚引いた`}
  if(i==='fight'){q.disc.push(...Array(C.fightKyo).fill(C.send));t=`相手に${nm(C.send)}を${C.fightKyo}枚送った`}
- if(i==='wait'){q.less++;t='相手の次の手札を1枚減らした'}
  if(i==='study')t=draw(p,C.studyDraw)+'枚引いた';
  (i==='money'?p.out:p.disc).push(i);note(s,i,t);
  judge(s)}
@@ -240,22 +235,18 @@ function aiMove(s){const p=s.pl[s.cur],h=p.hand,has=i=>h.includes(i),op=i=>has(i
  if(v&&p.pts+v>=C.goal)return['musu',best];
  const sick=has('bad');if(sick){if(op('trip').length)return['trip',['bad']];if(op('health').length)return['health',['bad']];if(op('musu').length&&v<=C.badPts)return['musu',['bad']]}
  if(has('work'))return['work',[]];if(has('trade')&&cost('trade')<=p.energy-(v?cost('musu'):0))return['trade',[]];
- if(has('wish')&&h.some(i=>i!=='wish'&&options(s,i).length||cost(i)<99&&cost(i)>p.energy))return['wish',[]];
  if(op('money').length)return['money',[]];
  const spare=p.energy-(has('musu')?cost('musu'):0);
  if(has('musu')&&spare>=cost('love')){const o=op('love').filter(a=>count(h,a[0])===1).sort((a,b)=>pts(b[0])-pts(a[0]))[0];if(o&&pts(o[0])>v)return['love',o]}
  if(spare>=cost('study')&&op('study').length&&!v)return['study',[]];
- if(op('lost').length){const L=uniq(h).filter(luck).sort((a,b)=>pts(b)-pts(a));
-  const k=!has('musu')&&L.some(i=>count(h,i)>1)&&p.energy>=cost('lost')+cost('musu')?'musu':has('musu')&&spare>=cost('lost')?L.find(i=>count(h,i)===1&&pts(i)>v):null;
-  if(k&&p.disc.includes(k))return['lost',[k]]}
  if(v)return['musu',best];
  const junk=sick?'bad':has('kyo')?'kyo':has('sho')&&deckOf(p).some(i=>i==='dai'||i==='chu')?'sho':null;
  if(junk&&op('health').length)return['health',[junk]];
  if(op('trip').length){const j=has('kyo')?'kyo':uniq(h).filter(i=>luck(i)&&count(h,i)===1).sort((a,b)=>pts(a)-pts(b))[0];if(j)return['trip',[j]]}
- for(const i of['study','fight','wait'])if(op(i).length)return[i,[]];
+ for(const i of['study','fight'])if(op(i).length)return[i,[]];
  if(best)return['musu',best];return null}
 function aiShop(s){const p=s.pl[s.cur],d=deckOf(p),n=i=>count(d,i);
- const f={dai:6+3*n('dai'),chu:4.5+2*n('chu'),sho:1.5,musu:n('musu')/d.length<.2?7:3,love:5-n('love'),lost:3.5-n('lost'),study:5.4-.5*n('study'),money:5.5,work:5.6-.4*n('work'),wish:5.2-.8*n('wish'),trade:4.9-1.1*n('trade'),health:5-1.5*n('health'),trip:4.4-n('trip'),fight:C.send==='bad'?5-.7*n('fight'):4-n('fight'),wait:3.4-n('wait'),kyo:-4,bad:-6};
+ const f={dai:6+3*n('dai'),chu:4.5+2*n('chu'),sho:1.5,musu:n('musu')/d.length<.2?7:3,love:5-n('love'),study:5.4-.5*n('study'),money:5.5,work:5.6-.4*n('work'),trade:4.9-1.1*n('trade'),health:5-1.5*n('health'),trip:4.4-n('trip'),fight:C.send==='bad'?5-.7*n('fight'):4-n('fight'),kyo:-4,bad:-6};
  const v=s.market.map(i=>i?f[i]:0),r=v.map((x,k)=>[x,k]).filter(([x,k])=>s.market[k]&&!ill(s.market[k])).sort((a,b)=>b[0]-a[0]),avg=v.reduce((a,b)=>a+b,0)/v.length;
  const b=r.find(([x,k])=>canBuy(s,k));
  if(b&&b[0]>=4.5)return['buy',b[1]];
@@ -345,7 +336,7 @@ dlg.addEventListener('click',e=>{if(e.target.closest('[data-x]'))shut()});
 function use(){const i=S.pl[S.cur].hand[sel],o=i?options(S,i):[];if(!o.length||!myTurn())return;
  const go=a=>{const p=S.pl[S.cur],d=p.draw.join();undo.push(JSON.stringify(S));const from=box($('hand').children[sel]);play(S,i,a);if(p.draw.join()!==d)undo=[];sel=null;render();if(i==='fight')fly(C.send,from,1-S.cur,C.fightKyo);if(S.over!==null)finish();else cheer()};
  if(o.length===1&&(i==='musu'||!o[0].length))return go(o[0]);
- choose({musu:'どれを結ぶ？',love:'どの札の相方を探す？',lost:'どれを手札に戻す？',health:'どれを除外する？',trip:'どれを捨てる？'}[i],o.map((a,k)=>optRow(k,a[0],a.map(nm).join('と'),i==='musu'?(ill(a[0])?'除外する（0点）':tieVal(a)+'点'):need(a[0])+text(a[0]))).join(''),k=>go(o[k]),cancel)}
+ choose({musu:'どれを結ぶ？',love:'どの札の相方を探す？',health:'どれを除外する？',trip:'どれを捨てる？'}[i],o.map((a,k)=>optRow(k,a[0],a.map(nm).join('と'),i==='musu'?(ill(a[0])?'除外する（0点）':tieVal(a)+'点'):need(a[0])+text(a[0]))).join(''),k=>go(o[k]),cancel)}
 function slot(k){const i=S.market[k];if(!i)return;const ok=myTurn()&&canBuy(S,k);
  open(`<h2>市場の札</h2><div class="opt"><button disabled style="opacity:1">${face(i)}<span><b>${need(i)}${nm(i)}</b>${text(i)}</span></button></div><p class="mini" style="margin-top:12px">${ill(i)?'指名購入はできません。くじ引き購入で当たるとデッキに入ります。':C.way==='lot'?'くじ引き購入で当たると手に入ります。':ok?'買った札は捨て札に入り、市場はすぐ補充されます。':`価格は${priceNow(S,i)}賽銭です。今は購入できません。`}</p><div class="row"><button class="lite" data-x>閉じる</button>${ok?`<button class="go" id="kBuy">指名購入（${priceNow(S,i)}賽銭）</button>`:''}</div>`);
  if(ok)$('kBuy').onclick=()=>{undo=[];const from=slotBox(k);buy(S,k);shut();render();fly(i,from,S.cur)}}
@@ -394,15 +385,15 @@ function resume(){$('title').hidden=true;render();cheer().then(next)}
 // 進行中の対戦があるときだけ確かめてから新しく始める
 function begins(mode){const go=()=>{C.mode=mode;fresh()};if(!live())return go();
  open('<h2>新しく始める？</h2><p>途中の対戦は消えます。</p><div class="row"><button class="lite" data-x>やめる</button><button class="go" id="nGo">新しく始める</button></div>');$('nGo').onclick=go}
-const NUM=[['goal','勝利に必要な点',1,20],['hand','毎番引く枚数',1,10],['energy','毎番の気力',1,10],['income','毎番の賽銭',0,20],['slots','市場に並ぶ枚数',1,8],['lot','くじ引き購入の賽銭',1,20],['swap','市場の入替えの賽銭（0でなし）',0,20],['sale','まとめ買い割引（1枚ごと）',0,5],['bonus','後攻の最初の追加枚数',0,5],['keep','番の終わりに残せる枚数',0,10],['musuDraw','結ぶで引く枚数',0,5],['daiKi','大吉を結んだとき増える気力',0,5],['studyDraw','学問で引く枚数',0,6],['workKi','仕事で増える気力',0,5],['workDraw','仕事で引く枚数',0,5],['wishKi','願望で回復する気力',0,6],['tradeCoin','商売で得る賽銭',0,10],['tradeDraw','商売で引く枚数',0,5],['healthDraw','健康で引く枚数',0,5],['tripDraw','旅立ちで引く枚数',0,6],['fightKyo','争い事で送る枚数',0,10],['badPts','大凶1枚で相手に入る点',0,10]];
-const SEL=[['refill','札を残した次の番の引き方',[['fill','残した札と合わせて決まった枚数になるまで引く'],['add','残した札とは別に、いつもの枚数を引く']]],['way','札の手に入れ方',[['both','指名購入とくじ引き購入の両方'],['buy','指名購入だけ'],['lot','くじ引き購入だけ']]],['pair','結べる組み合わせ',[['same','同じ吉札2枚だけ'],['any','違う吉札でもよい（低い方の点）']]],['tie','結んだ吉札の行き先',[['keep','捨て札へ戻り、また使える'],['out','ゲームから除外']]],['last','目標点に届いたとき',[['round','後攻の番まで終え、もう1番ずつ'],['off','すぐに勝ち'],['cont','先攻なら後攻が最後の1番、同点ならもう1ターン'],['on','先攻なら後攻が最後の1番、同点は後攻の勝ち'],['first','先攻なら後攻が最後の1番、同点は先攻の勝ち']]],['send','争い事で送る札',[['kyo','凶（使えないだけ）'],['bad','大凶（手札に残ると失点）']]],['badGo','失点したあとの大凶',[['stay','捨て札に戻り、また失点する'],['out','ゲームから除外']]],['mode','対戦相手',[['cpu','CPU'],['two','2人で1台を交代']]]];
+const NUM=[['goal','勝利に必要な点',1,20],['hand','毎番引く枚数',1,10],['energy','毎番の気力',1,10],['income','毎番の賽銭',0,20],['slots','市場に並ぶ枚数',1,8],['lot','くじ引き購入の賽銭',1,20],['swap','市場の入替えの賽銭（0でなし）',0,20],['bonus','後攻の最初の追加枚数',0,5],['keep','番の終わりに残せる枚数',0,10],['musuDraw','結ぶで引く枚数',0,5],['daiKi','大吉を結んだとき増える気力',0,5],['studyDraw','学問で引く枚数',0,6],['workKi','仕事で増える気力',0,5],['workDraw','仕事で引く枚数',0,5],['tradeCoin','商売で得る賽銭',0,10],['healthDraw','健康で引く枚数',0,5],['tripDraw','旅立ちで引く枚数',0,6],['fightKyo','争い事で送る枚数',0,10],['badPts','大凶1枚で相手に入る点',0,10]];
+const SEL=[['refill','札を残した次の番の引き方',[['fill','残した札と合わせて決まった枚数になるまで引く'],['add','残した札とは別に、いつもの枚数を引く']]]];
 function settings(){
  const inp=(id,v,a,b)=>`<input id="${id}" type="number" inputmode="numeric" min="${a}" max="${b}" value="${v}"`;
  open(`<h2>ルールの調整</h2><div class="set">${NUM.map(([k,t,a,b])=>`<label for="s-${k}">${t}</label>${inp('s-'+k,C[k],a,b)}>`).join('')}${SEL.map(([k,t,o])=>`<label for="s-${k}">${t}</label><select id="s-${k}">${o.map(([v,n])=>`<option value="${v}"${C[k]===v?' selected':''}>${n}</option>`).join('')}</select>`).join('')}</div>
  
- <h3>札ごとの設定</h3><p class="mini">「価格」は指名購入の賽銭。「出やすさ」は市場に並ぶ割合で、0なら並びません。初期値では小吉・失せ物・願望・待ち人・凶を0にしています。</p><p class="mini">札の名前をタップすると効果が出ます。</p><button class="lite" id="sEff" style="margin-bottom:8px">すべての効果を表示</button><table><thead><tr><th>札</th><th>気力か点</th><th>初期</th><th>価格</th><th>出やすさ</th></tr></thead><tbody>${IDS.map(i=>{const c=C.cards[i],f=luck(i)?'pts':'cost';return i==='bad'?'':`<tr><td><button class="nm" data-eff="${i}" aria-expanded="false">${nm(i)}</button></td><td>${ill(i)?'':inp(`c-${i}-${f}`,c[f],0,9)+` aria-label="${nm(i)}の${luck(i)?'点':'気力'}">`}</td><td>${inp(`c-${i}-start`,c.start,0,20)} aria-label="${nm(i)}の初期枚数"></td><td>${ill(i)?'':inp(`c-${i}-price`,c.price,0,20)+` aria-label="${nm(i)}の価格">`}</td><td>${inp(`c-${i}-w`,c.w,0,20)} aria-label="${nm(i)}の出やすさ"></td></tr>`}).join('')}</tbody></table>
+ <h3>札ごとの設定</h3><p class="mini">「価格」は指名購入の賽銭。「出やすさ」は市場に並ぶ割合で、0なら並びません。初期値では小吉と凶を0にしています。</p><p class="mini">札の名前をタップすると効果が出ます。</p><button class="lite" id="sEff" style="margin-bottom:8px">すべての効果を表示</button><table><thead><tr><th>札</th><th>気力か点</th><th>初期</th><th>価格</th><th>出やすさ</th></tr></thead><tbody>${IDS.map(i=>{const c=C.cards[i],f=luck(i)?'pts':'cost';return i==='bad'?'':`<tr><td><button class="nm" data-eff="${i}" aria-expanded="false">${nm(i)}</button></td><td>${ill(i)?'':inp(`c-${i}-${f}`,c[f],0,9)+` aria-label="${nm(i)}の${luck(i)?'点':'気力'}">`}</td><td>${inp(`c-${i}-start`,c.start,0,20)} aria-label="${nm(i)}の初期枚数"></td><td>${ill(i)?'':inp(`c-${i}-price`,c.price,0,20)+` aria-label="${nm(i)}の価格">`}</td><td>${inp(`c-${i}-w`,c.w,0,20)} aria-label="${nm(i)}の出やすさ"></td></tr>`}).join('')}</tbody></table>
  <h3>自動対戦</h3><p class="mini">上の数値のまま、CPU同士を500戦させて長さと偏りを見ます。</p><button id="sSim">500戦ためす</button><div id="simOut" aria-live="polite"></div>
- <div class="row"><button class="lite" id="sDef">初期値に戻す</button><button class="lite" id="sBase">これを初期値にする</button><button class="lite" id="sCopy">設定をコピー</button><button class="go" id="sGo">この設定で始める</button></div>`);
+ <div class="row"><button class="lite" id="sDef">初期値に戻す</button><button class="lite" id="sBase">これを初期値にする</button><button class="lite" id="sCopy">設定をコピー</button><button class="go" id="sGo">この設定で${C.mode==='two'?'2人対戦':'CPU戦'}を始める</button></div>`);
  const read=()=>{const c=structuredClone(C),n=(id,old)=>{const e=$(id);return e.value===''||!isFinite(e.value)?old:Math.min(+e.max,Math.max(+e.min,Math.round(+e.value)))};
   NUM.forEach(([k])=>c[k]=n('s-'+k,c[k]));SEL.forEach(([k])=>c[k]=$('s-'+k).value);IDS.forEach(i=>['pts','cost','start','price','w'].forEach(f=>{if($(`c-${i}-${f}`))c.cards[i][f]=n(`c-${i}-${f}`,c.cards[i][f])}));return c};
  const eff=(b,on)=>{const tr=b.closest('tr'),was=b.getAttribute('aria-expanded')==='true';if(was)tr.nextElementSibling.remove();b.setAttribute('aria-expanded',on);if(!on)return;const old=C;C=read();tr.insertAdjacentHTML('afterend',`<tr><td class="eff" colspan="5">${need(b.dataset.eff)}${text(b.dataset.eff)}</td></tr>`);C=old};
@@ -447,7 +438,9 @@ function boot(d){let o=d?.S?d:null;if(!o)try{o=JSON.parse(localStorage.odb_omiku
  const good=c=>c?.goal&&IDS.every(i=>c.cards?.[i]);
  try{base=JSON.parse(localStorage.odb_omikujiBase)}catch{}
  // あとから増えた札や項目を、保存済みの設定に足す
- const up=c=>c?.cards&&c.goal?{...defaults(),...c,cards:{...defaults().cards,...c.cards}}:c;if(o)o.C=up(o.C);base=up(base);
+ const up=c=>c?.cards&&c.goal?{...defaults(),...c,...FIXED,cards:Object.fromEntries(IDS.map(i=>[i,c.cards[i]||defaults().cards[i]]))}:c;if(o)o.C=up(o.C);base=up(base);
+ // なくなった札を使っている途中の対戦は続けられないので、設定だけ引き継ぐ
+ if(o?.S?.pl&&[...o.S.market,...o.S.pl.flatMap(p=>[...deckOf(p),...p.out])].some(i=>i&&!CARDS[i]))o.S=null;
  // 初期値を更新した版。一度だけ新しい初期値にそろえる（同じ設定で遊んでいる対戦は残す）
  const V='8',flat=c=>JSON.stringify([...NUM,...SEL].map(([k])=>k==='mode'?0:c[k]).concat(IDS.map(i=>['pts','cost','start','price','w'].map(f=>c.cards[i][f]??0))));
  try{const v=localStorage.odb_omikujiV;localStorage.odb_omikujiV=V;
