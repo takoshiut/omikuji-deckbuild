@@ -75,8 +75,8 @@ button.q{position:relative;flex:none;width:30px;height:30px;min-height:0;padding
 .card span{font-size:calc(13px/var(--tz,1));font-weight:700;white-space:nowrap}
 .card.sel{transform:translateY(-10px);box-shadow:0 0 0 3px var(--straw),0 12px 0 #0003}
 .card.dim{background:#e6d6cb}
-#seen{width:100%;min-height:30px;padding:0;background:none;display:flex;flex-wrap:wrap;gap:4px;align-items:center;font-size:calc(14px/var(--tz,1));font-weight:500;text-align:left}#seen i{font-style:normal;font-weight:700;padding:2px 7px;border-radius:2px;background:var(--paper);color:var(--c);white-space:nowrap}#seen i.gone{background:#e6d6cb}
-#hand .card.gone{background:#e6d6cb}
+#seen{width:100%;min-height:30px;padding:0;background:none;display:flex;flex-wrap:wrap;gap:4px;align-items:center;font-size:calc(14px/var(--tz,1));font-weight:500;text-align:left}#seen i{font-style:normal;font-weight:700;padding:2px 7px;border-radius:2px;background:var(--paper);color:var(--c);white-space:nowrap}
+
 #final{margin:0 -16px;padding:8px 16px;background:var(--straw);color:var(--ink);font-weight:700;text-align:center}#final[hidden]{display:none}
 #act{flex:none;background:var(--paper);color:var(--ink);padding:8px max(16px,calc(50vw - 344px)) max(8px,env(safe-area-inset-bottom,0px))}
 #tip{margin:0 0 6px;min-height:42px;font-size:calc(14px/var(--tz,1));line-height:1.5}#tip mark{font-size:calc(14px/var(--tz,1));padding:0 8px}
@@ -171,7 +171,7 @@ function draw(p,n){let k=0;while(n-->0){if(!p.draw.length){if(!p.disc.length)bre
 function newGame(){
  const mk=()=>({draw:shuffle(IDS.flatMap(i=>Array(C.cards[i].start).fill(i))),hand:[],disc:[],out:[],pts:0,energy:0,less:0,coin:0,got:[]});
  const s={pl:[mk(),mk()],cur:0,turn:1,over:null,market:[],last:null,log:[]};for(let k=0;k<C.slots;k++)s.market.push(refill(s));begin(s);return s}
-function begin(s){const p=s.pl[s.cur];s.chain=0;s.buys=0;p.left=[];p.energy=C.energy;p.coin+=C.income;draw(p,Math.max(1,C.hand-p.less+(s.turn===2?C.bonus:0)));p.less=0}
+function begin(s){const p=s.pl[s.cur];s.chain=0;s.buys=0;p.energy=C.energy;p.coin+=C.income;draw(p,Math.max(1,C.hand-p.less+(s.turn===2?C.bonus:0)));p.less=0}
 // 市場の補充。凶は同時に1枚まで
 function refill(s){const pool=IDS.filter(i=>C.cards[i].w>0&&!(ill(i)&&s.market.some(ill)));if(!pool.length)return null;
  let r=Math.random()*pool.reduce((n,i)=>n+C.cards[i].w,0),k=0;while(k<pool.length-1&&(r-=C.cards[pool[k]].w)>=0)k++;return pool[k]}
@@ -230,7 +230,7 @@ function keepPick(p){if(!C.keep)return[];const h=p.hand,big=h.includes('dai')||h
 // keep=残す札（C.keep枚まで、凶と大凶は不可）。残りは捨て札へ
 function endTurn(s,keep=keepPick(s.pl[s.cur])){const p=s.pl[s.cur],q=s.pl[1-s.cur],b=count(p.hand,'bad');
  if(b){q.pts+=b*C.badPts;note(s,'bad',`${b}枚残り、相手に${b*C.badPts}点`);if(C.badGo==='out')while(take(p.hand,'bad'))p.out.push('bad')}
- judge(s,true);if(s.over!==null)return;keep=keep.filter(i=>!ill(i)).slice(0,C.keep).filter(i=>take(p.hand,i));p.left=p.hand;p.disc.push(...p.hand);p.hand=keep;if(keep.length)note(s,null,`手札を${keep.length}枚残した`);p.energy=0;s.cur=1-s.cur;s.turn++;begin(s)}
+ judge(s,true);if(s.over!==null)return;keep=keep.filter(i=>!ill(i)).slice(0,C.keep).filter(i=>take(p.hand,i));p.disc.push(...p.hand);p.hand=keep;if(keep.length)note(s,null,`手札を${keep.length}枚残した`);p.energy=0;s.cur=1-s.cur;s.turn++;begin(s)}
 // CPU（単純な優先順位で動く）
 function aiMove(s){const p=s.pl[s.cur],h=p.hand,has=i=>h.includes(i),op=i=>has(i)?options(s,i):[];
  const best=op('musu')[0],v=best?tieVal(best):0;
@@ -272,7 +272,7 @@ function easyAct(s){const o=legal(s),pick=a=>a[Math.random()*a.length|0],r=Math.
  if(plays.length&&r<.93){const m=aiMove(s);return m&&Math.random()<.8?['play',...m]:pick(plays)}
  return buys.length&&r<.75?pick(buys):null}
 // つよい：手ごとに、山札を切り直した仮の対戦を最後まで何度も行い、勝てる割合の高い手を選ぶ（山札の順番は見ない）
-const copy=s=>({...s,log:[],market:[...s.market],pl:s.pl.map(p=>({...p,draw:shuffle([...p.draw]),hand:[...p.hand],disc:[...p.disc],out:[...p.out],got:[],left:[]}))});
+const copy=s=>({...s,log:[],market:[...s.market],pl:s.pl.map(p=>({...p,draw:shuffle([...p.draw]),hand:[...p.hand],disc:[...p.disc],out:[...p.out],got:[]}))});
 function trial(s,a,me){const t=copy(s);if(a)act(t,a);else endTurn(t);const cap=s.turn+24;
  while(t.over===null&&t.turn<cap){let k=0,m;while(k++<70&&t.over===null&&(m=turnAct(t)))act(t,m);if(t.over===null)endTurn(t)}
  const d=t.pl[me].pts-t.pl[1-me].pts;return(t.over===null?.5:t.over===me?1:0)+Math.max(-10,Math.min(10,d))*.01}
@@ -310,14 +310,14 @@ function render(){
  $('market').innerHTML=`<div class="top"><div><h2>市場 ${hb('market','市場')}</h2>賽銭 <b>${p.coin}</b></div>${on&&C.sale&&S.buys?`<small class="deal">${S.buys}枚購入<br>次は${C.sale*S.buys}引き</small>`:''}<span></span>${C.way==='buy'?'':`<button id="bLot"${on&&canLot(S)?'':' disabled'}>くじ引き購入（${lotNow(S)}賽銭）</button>`}</div><div id="draws">${S.market.map((i,k)=>i?`<button data-slot="${k}" class="${on&&canBuy(S,k)?'':'no'}" style="--c:${CARDS[i].c}"><u>${luck(i)||ill(i)?'':`<b>${cost(i)}</b>`}</u><strong${nm(i).length<2?' class="h"':nm(i).length>2?' class="l"':''}>${nm(i)}</strong><span>${C.way==='lot'||ill(i)?'くじ引き':priceNow(S,i)<price(i)?`<s>${price(i)}</s> ${priceNow(S,i)}銭`:price(i)+'銭'}</span></button>`:'').join('')}</div>`;
  $('stage').innerHTML=L?`<b>${name(L.who)}</b> ${!L.i||/^(くじ|指名購入|.番の)/.test(L.t)?'':nm(L.i)+'：'}${L.t}　<u>記録</u>${S.chain>1?`　この番${S.chain}枚目`:''}`:'先攻から始めます。';
  $('piles').innerHTML=`<div class="ki">気力 ${Array.from({length:Math.min(3,Math.max(C.energy,p.energy))},(_,k)=>`<i class="${k<p.energy?'on':''}"></i>`).join('')}<span>${p.energy}</span>${hb('ki','気力と手札')}</div>`+[['draw','山札'],['disc','捨て札'],['out','除外']].map(([k,t])=>`<button data-pile="${k}">${t} ${p[k].length}</button>`).join('');
- const qOn=S.cur!==m&&S.over===null,chip=(a,c='')=>a.map(i=>`<i class="${c}" style="--c:${CARDS[i].c}">${nm(i)}</i>`).join(''),ql=qOn?[]:q.left||[];$('seen').className='';
-$('seen').innerHTML=qOn?`<span>手札</span>${chip(q.hand)||'<span>なし</span>'}`:(q.hand.length?`<span>残した札</span>${chip(q.hand)}`:'')+(ql.length||!q.hand.length?`<span>捨てた札</span>${chip(ql,'gone')||'<span>なし</span>'}`:'');
- const old=!on&&S.over===null&&(p.hand.length+(p.left?.length||0))>0,show=old?[...p.hand,...(p.left||[])]:p.hand;
- $('hand').className='cards'+(show.length>6?' many':'');$('hand').innerHTML=old?show.map((i,k)=>face(i,'div',k<p.hand.length?'':'gone')).join(''):p.hand.map((i,k)=>face(i,'button',(k===sel?'sel ':'')+(on&&!options(S,i).length&&!luck(i)?'dim':''))).join('');
+ const qOn=S.cur!==m&&S.over===null;
+ $('seen').innerHTML=`<span>${qOn||!C.keep?'手札':'残した札'}</span>`+(q.hand.map(i=>`<i style="--c:${CARDS[i].c}">${nm(i)}</i>`).join('')||'<span>なし</span>');
+ const mine=myTurn()&&S.over===null;
+ $('hand').className='cards'+(p.hand.length>6?' many':'');$('hand').innerHTML=p.hand.map((i,k)=>mine?face(i,'button',(k===sel?'sel ':'')+(!options(S,i).length&&!luck(i)?'dim':'')):face(i)).join('');
  const i=sel===null?null:p.hand[sel];
  const fin=!['off','round'].includes(C.last)&&S.pl[0].pts>=C.goal;
  const lt=S.over===null&&S.lastTurn;$('final').hidden=!lt;if(lt)$('final').textContent=S.turn===lt?'この番で決着':`残り${lt-S.turn}番：${rest(S.turn).join(' → ')} → 決着`;
- $('tip').innerHTML=S.over!==null?`${name(S.over)}の勝ち。`:!on?'相手の番です。'+(p.left?.length&&old?'くすんだ札は、捨て札に入った手札です。':''):!i&&fin?(S.cur?`<b>最後の番です。</b>${{cont:`${S.pl[0].pts}点を超えれば勝ち、並べばもう1ターン。`,on:`${S.pl[0].pts}点に並べば勝ち。`,first:`${S.pl[0].pts}点を超えれば勝ち。`}[C.last]}`:S.pl[0].pts===S.pl[1].pts?'<b>同点で延長中です。</b>このターンで点の高い方が勝ち。':`<b>${C.goal}点に届きました。</b>点を伸ばして番を終えると、後攻が最後の1番を行います。`):!i&&p.hand.includes('bad')?`<b>大凶が手札にあります。</b>番の終わりに手札にあると、1枚につき相手に${C.badPts}点入ります。`:i?`${need(i)}<b>${nm(i)}</b> ${text(i)}`:options(S,'musu').some(a=>!ill(a[0]))&&p.hand.includes('musu')?'<b>結べる吉札がそろっています。</b>':'札をタップすると効果が出ます。もう一度タップで使います。';
+ $('tip').innerHTML=S.over!==null?`${name(S.over)}の勝ち。`:!on?'相手の番です。':!i&&fin?(S.cur?`<b>最後の番です。</b>${{cont:`${S.pl[0].pts}点を超えれば勝ち、並べばもう1ターン。`,on:`${S.pl[0].pts}点に並べば勝ち。`,first:`${S.pl[0].pts}点を超えれば勝ち。`}[C.last]}`:S.pl[0].pts===S.pl[1].pts?'<b>同点で延長中です。</b>このターンで点の高い方が勝ち。':`<b>${C.goal}点に届きました。</b>点を伸ばして番を終えると、後攻が最後の1番を行います。`):!i&&p.hand.includes('bad')?`<b>大凶が手札にあります。</b>番の終わりに手札にあると、1枚につき相手に${C.badPts}点入ります。`:i?`${need(i)}<b>${nm(i)}</b> ${text(i)}`:options(S,'musu').some(a=>!ill(a[0]))&&p.hand.includes('musu')?'<b>結べる吉札がそろっています。</b>':'札をタップすると効果が出ます。もう一度タップで使います。';
  $('bUse').disabled=!on||!i||!options(S,i).length;$('bEnd').disabled=!on;$('bUndo').disabled=!on||!undo.length;save()}
 // 札が捨て札へ飛ぶ演出。from=出発点の枠、x=受け取る人、n=枚数
 const box=e=>{const r=e?.getBoundingClientRect();return r&&r.width?r:null},slotBox=k=>box($('draws')?.querySelector(`[data-slot="${k}"]`));
@@ -361,7 +361,7 @@ function next(){sel=null;if(S.over!==null){render();return finish()}
 async function cpu(){const id=++run,wait=ms=>new Promise(r=>setTimeout(r,ms));let k=0,m;await wait(600);
  while(run===id&&S.over===null&&k++<80&&(m=cpuAct(S,C.cpu,160))){const x=S.cur,from=m[1]==='fight'?box($('seen').querySelector('i')):null;act(S,m);render();if(m[0]==='shop')fly(S.last.i,slotBox(S.slot),x);else if(m[1]==='fight')fly(C.send,from||box($('seen')),1-x,C.fightKyo);if(S.event){await wait(500);await cheer();if(run!==id)return}await wait(m[0]==='shop'||m[1]==='fight'?1100:Math.max(300,1000-60*k))}
  if(run!==id)return;if(S.over!==null)return finish();
- endTurn(S,C.cpu==='easy'&&Math.random()<.5?[]:undefined);undo=[];if(S.over!==null){render();return finish()}render();await cheer()}
+ const x=S.cur,was=S.pl[x].hand.length;endTurn(S,C.cpu==='easy'&&Math.random()<.5?[]:undefined);undo=[];if(S.over!==null){render();return finish()}render();if(was>S.pl[x].hand.length)land(x,was-S.pl[x].hand.length);await cheer()}
 // ダイアログが閉じたら続きへ
 const after=cb=>{const f=()=>{if(dlg.open)return;dlg.removeEventListener('close',f);cb()};dlg.addEventListener('close',f)};
 const RAIN=()=>'<div class="rain" aria-hidden="true">'+Array.from({length:16},(_,k)=>`<i style="left:${(k*6.3+2)%100}%;animation-delay:${-(k*7%13)/5}s"></i>`).join('')+'</div>';
@@ -422,7 +422,7 @@ document.addEventListener('click',e=>{const k=e.target.closest('[data-help]')?.d
 $('hand').onclick=e=>{const b=e.target.closest('button.card');if(!b)return;const k=[...$('hand').children].indexOf(b);if(k===sel&&!$('bUse').disabled)return use();sel=k===sel?null:k;render()};
 $('bUse').onclick=use;$('bUndo').onclick=()=>{S=JSON.parse(undo.pop());sel=null;render()};
 $('market').onclick=e=>{if(e.target.closest('#bLot'))return shake();const b=e.target.closest('[data-slot]');if(b)slot(+b.dataset.slot)};
-const done=keep=>{endTurn(S,keep);undo=[];sel=null;if(!two())render();else $('hand').innerHTML='';cheer().then(next)};
+const done=keep=>{const x=S.cur,n=S.pl[x].hand.length-keep.length;endTurn(S,keep);undo=[];sel=null;if(!two()){render();if(n&&S.over===null)land(x,n)}else $('hand').innerHTML='';cheer().then(next)};
 // 残す札を選んでから番を終える
 $('bEnd').onclick=()=>{const a=S.pl[S.cur].hand,c=a.filter(i=>!ill(i)),b=count(a,'bad');if(!C.keep||!c.length)return done([]);
  const on=new Set();open(`<h2>次の番に残す札</h2><p>${C.keep}枚まで選べます。残した札は、次に引く${C.hand}枚とは別に使えます。</p>${b?`<p><b>大凶が${b}枚あるので、相手に${b*C.badPts}点入ります。</b></p>`:''}<div class="cards keep">${c.map(i=>face(i,'button')).join('')}</div><div class="row"><button class="go" id="kEnd"></button></div>`);
@@ -433,8 +433,7 @@ $('bRule').onclick=$('tRule').onclick=()=>rules();$('bSet').onclick=settings;$('
 $('tLv').onclick=e=>{const l=e.target.closest('[data-lv]')?.dataset.lv;if(l){C.cpu=l;lvShow();save()}};
 $('tCont').onclick=resume;$('tCpu').onclick=()=>begins('cpu');$('tTwo').onclick=()=>begins('two');$('cord').innerHTML=knot.repeat(7);
 $('piles').onclick=e=>{const k=e.target.closest('[data-pile]')?.dataset.pile;if(!k)return;const a=S.pl[me()][k];open(`<h2>${{draw:'山札',disc:'捨て札',out:'除外'}[k]} ${a.length}枚</h2>${k==='draw'?'<p class="mini">並び順は伏せています。</p>':''}<div class="cards">${uniq(a).flatMap(i=>Array(count(a,i)).fill(face(i))).join('')||'<p>なし</p>'}</div>${closeB}`)};
-$('seen').onclick=()=>{const o=1-me(),q=S.pl[o],on=S.cur===o&&S.over===null,row=a=>uniq(a).map(i=>`<p class="mini">${need(i)}<b>${nm(i)}${count(a,i)>1?'×'+count(a,i):''}</b> ${text(i)}</p>`).join('')||'<p>なし</p>';
- open(on?`<h2>${name(o)}の手札</h2>${row(q.hand)}${closeB}`:`<h2>${name(o)}の前の手札</h2>${C.keep?`<h3>残した札（次の番も手札にある）</h3>${row(q.hand)}`:''}<h3>捨てた札（捨て札に入った）</h3>${row(q.left||[])}${closeB}`)};
+$('seen').onclick=()=>{const o=1-me(),a=S.pl[o].hand,on=S.cur===o&&S.over===null;open(`<h2>${name(o)}の${on||!C.keep?'手札':'残した札'}</h2>${on||!C.keep?'':'<p class="mini">次の番も手札にある札です。</p>'}${uniq(a).map(i=>`<p class="mini">${need(i)}<b>${nm(i)}${count(a,i)>1?'×'+count(a,i):''}</b> ${text(i)}</p>`).join('')||'<p>なし</p>'}${closeB}`)};
 $('stage').onclick=()=>open(`<h2>記録</h2>${[...S.log].reverse().map(l=>`<p class="mini"><b>${Math.ceil(l.turn/2)}ターン目 ${name(l.who)}</b> ${!l.i||/^(くじ|指名購入|.番の)/.test(l.t)?'':nm(l.i)+'：'}${l.t}</p>`).join('')||'<p>まだありません。</p>'}${closeB}`);
 function boot(d){let o=d?.S?d:null;if(!o)try{o=JSON.parse(localStorage.odb_omikuji2)}catch{}
  const good=c=>c?.goal&&IDS.every(i=>c.cards?.[i]);
