@@ -76,11 +76,12 @@ button.q{position:relative;flex:none;width:30px;height:30px;min-height:0;padding
 .card.sel{transform:translateY(-10px);box-shadow:0 0 0 3px var(--straw),0 12px 0 #0003}
 .card.dim{background:#e6d6cb}
 /* キラカード（箔押し）：文字の大きさは変えず、色と枠と光だけを足す */
-.kira{--foil:linear-gradient(160deg,#7a4a05,#a86c0c 35%,#d9a22e 50%,#a86c0c 64%,#7a4a05)}
-.card.kira::before{border:3px double #c08a1e}.card.kira strong{background:var(--foil);-webkit-background-clip:text;background-clip:text;color:transparent}.card.kira>:not(.gl){position:relative;z-index:2}
+.kira{--kb:#c08a1e;--g1:#ffe08a99;--g2:#fff6d8cc;--foil:linear-gradient(160deg,#7a4a05,#a86c0c 35%,#d9a22e 50%,#a86c0c 64%,#7a4a05)}
+.k-fight,#draws .k-fight.no{--kb:#7a4fb0;--g1:#c9a6f599;--g2:#f3e8ffcc;--foil:linear-gradient(160deg,#331a50,#4a2a6b 35%,#7d4fba 50%,#4a2a6b 64%,#331a50)}
+.card.kira::before{border:3px double var(--kb)}.card.kira strong{background:var(--foil);-webkit-background-clip:text;background-clip:text;color:transparent}.card.kira>:not(.gl){position:relative;z-index:2}
 #draws .kira{position:relative}#draws .kira u b{position:relative;z-index:2}#draws .kira.no{--foil:linear-gradient(160deg,#5e3803,#855206 35%,#a8740f 50%,#855206 64%,#5e3803)}#draws .gl::after{opacity:.55}#draws .kira strong{background-image:var(--foil),linear-gradient(var(--paper),var(--paper));-webkit-background-clip:text,border-box;background-clip:text,border-box;color:transparent}#draws .kira.no strong{background-image:var(--foil),linear-gradient(#dccabb,#dccabb)}
-.gl{position:absolute;inset:0;overflow:hidden;border-radius:2px;pointer-events:none;z-index:1}.gl::after{content:"";position:absolute;inset:-40% -150%;background:linear-gradient(115deg,#fff0 46%,#ffe08a99 49%,#fff6d8cc 50%,#ffe08a99 51%,#fff0 54%);animation:glint 4.6s ease-in-out infinite}
-#draws .gl{inset:6px auto 21px 50%;width:min(calc(100% - 12px),52px);margin-left:calc(min(100% - 12px,52px)/-2);border:3px double #c08a1e}
+.gl{position:absolute;inset:0;overflow:hidden;border-radius:2px;pointer-events:none;z-index:1}.gl::after{content:"";position:absolute;inset:-40% -150%;background:linear-gradient(115deg,#fff0 46%,var(--g1) 49%,var(--g2) 50%,var(--g1) 51%,#fff0 54%);animation:glint 4.6s ease-in-out infinite}
+#draws .gl{inset:6px auto 21px 50%;width:min(calc(100% - 12px),52px);margin-left:calc(min(100% - 12px,52px)/-2);border:3px double var(--kb)}
 @keyframes glint{0%,35%{transform:translateX(-34%)}75%,100%{transform:translateX(34%)}}
 #seen{width:100%;min-height:30px;padding:0;background:none;display:flex;flex-wrap:wrap;gap:4px;align-items:center;font-size:calc(14px/var(--tz,1));font-weight:500;text-align:left}#seen b{margin-right:4px;color:var(--straw);font-size:calc(15px/var(--tz,1))}#seen i{font-style:normal;font-weight:700;padding:2px 7px;border-radius:2px;background:var(--paper);color:var(--c);white-space:nowrap}
 
@@ -309,8 +310,8 @@ const two=()=>C.mode==='two',me=()=>two()?S.cur:S.you||0,name=x=>two()?`プレ�
 const text=i=>cost(i)===0?effect(i)+'使ったら、手番の終わりまで脇に置く。':effect(i);
 const effect=i=>luck(i)?`2枚そろえて「結ぶ」と${pts(i)}点。1枚だけでは使えない。`:typeof CARDS[i].t==='function'?CARDS[i].t():CARDS[i].t;
 // 強い札は箔押しのキラカードにする
-const KIRA=['dai','work'],shine=i=>KIRA.includes(i)?'<i class="gl" aria-hidden="true"></i>':'';
-const face=(i,tag='div',x='')=>`<${tag} class="card ${KIRA.includes(i)?'kira ':''}${x}" style="--c:${CARDS[i].c}">${shine(i)}<em>${luck(i)||ill(i)?'':cost(i)}</em><strong${nm(i).length<2?' class="h"':nm(i).length>2?' class="l"':''}>${nm(i)}</strong><span>${luck(i)?pts(i)+'点':CARDS[i].s}</span></${tag}>`;
+const KIRA=['dai','work','fight'],shine=i=>KIRA.includes(i)?'<i class="gl" aria-hidden="true"></i>':'';
+const face=(i,tag='div',x='')=>`<${tag} class="card ${KIRA.includes(i)?`kira k-${i} `:''}${x}" style="--c:${CARDS[i].c}">${shine(i)}<em>${luck(i)||ill(i)?'':cost(i)}</em><strong${nm(i).length<2?' class="h"':nm(i).length>2?' class="l"':''}>${nm(i)}</strong><span>${luck(i)?pts(i)+'点':CARDS[i].s}</span></${tag}>`;
 const need=i=>luck(i)||ill(i)?'':`<mark>気力 ${cost(i)}</mark>`;
 const list=a=>uniq(a).map(i=>`${nm(i)}×${count(a,i)}`).join('、')||'なし';
 const knot='<svg viewBox="0 0 34 58" aria-hidden="true"><path d="M13 14 5 50l9 4 5-38z" fill="#e9dccb"/><path d="M19 14l9 34-9 5-6-37z" fill="#fffdf8"/><path d="M8 5h18l2 15H6z" fill="#fffdf8"/><path d="M8 5h18l-20 15z" fill="#e9dccb"/></svg>',empty='<svg viewBox="0 0 34 58" aria-hidden="true"><circle cx="17" cy="13" r="6" fill="#b92b1a" stroke="#f0cf8a" stroke-width="2"/></svg>';
@@ -322,7 +323,7 @@ function side(x){const p=S.pl[x];return`<div class="who"><span>${name(x)}${S.cur
 function render(){
  const m=me(),p=S.pl[m],q=S.pl[1-m],L=S.last,on=myTurn()&&S.over===null;
  $('foe').innerHTML=side(1-m);$('mine').innerHTML=side(m);shown=S.pl.map(p=>p.pts);
- $('market').innerHTML=`<div class="top"><div><h2>市場 ${hb('market','市場')}</h2>賽銭 <b>${p.coin}</b></div>${on&&C.sale&&S.buys?`<small class="deal">${S.buys}枚購入<br>次は${C.sale*S.buys}引き</small>`:''}<span></span>${C.swap?`<button id="bSwap"${on&&canSwap(S)?'':' disabled'}>入替え<small>${C.swap}賽銭</small></button>`:''}${C.way==='buy'?'':`<button id="bLot"${on&&canLot(S)?'':' disabled'}>くじ引き購入<small>${lotNow(S)}賽銭</small></button>`}</div><div id="draws">${S.market.map((i,k)=>i?`<button data-slot="${k}" class="${KIRA.includes(i)?'kira ':''}${on&&canBuy(S,k)?'':'no'}" style="--c:${CARDS[i].c}">${shine(i)}<u>${luck(i)||ill(i)?'':`<b>${cost(i)}</b>`}</u><strong${nm(i).length<2?' class="h"':nm(i).length>2?' class="l"':''}>${nm(i)}</strong><span>${C.way==='lot'||ill(i)?'くじ引き':priceNow(S,i)<price(i)?`<s>${price(i)}</s> ${priceNow(S,i)}銭`:price(i)+'銭'}</span></button>`:'').join('')}</div>`;
+ $('market').innerHTML=`<div class="top"><div><h2>市場 ${hb('market','市場')}</h2>賽銭 <b>${p.coin}</b></div>${on&&C.sale&&S.buys?`<small class="deal">${S.buys}枚購入<br>次は${C.sale*S.buys}引き</small>`:''}<span></span>${C.swap?`<button id="bSwap"${on&&canSwap(S)?'':' disabled'}>入替え<small>${C.swap}賽銭</small></button>`:''}${C.way==='buy'?'':`<button id="bLot"${on&&canLot(S)?'':' disabled'}>くじ引き購入<small>${lotNow(S)}賽銭</small></button>`}</div><div id="draws">${S.market.map((i,k)=>i?`<button data-slot="${k}" class="${KIRA.includes(i)?`kira k-${i} `:''}${on&&canBuy(S,k)?'':'no'}" style="--c:${CARDS[i].c}">${shine(i)}<u>${luck(i)||ill(i)?'':`<b>${cost(i)}</b>`}</u><strong${nm(i).length<2?' class="h"':nm(i).length>2?' class="l"':''}>${nm(i)}</strong><span>${C.way==='lot'||ill(i)?'くじ引き':priceNow(S,i)<price(i)?`<s>${price(i)}</s> ${priceNow(S,i)}銭`:price(i)+'銭'}</span></button>`:'').join('')}</div>`;
  $('stage').innerHTML=L?`<b>${name(L.who)}</b> ${!L.i||/^(くじ|指名購入|.番の)/.test(L.t)?'':nm(L.i)+'：'}${L.t}${S.chain>1?`　この手番${S.chain}枚目`:''}`:'先攻から始めます。';
  $('piles').innerHTML=`<div class="ki">気力 ${Array.from({length:Math.min(3,Math.max(C.energy,p.energy))},(_,k)=>`<i class="${k<p.energy?'on':''}"></i>`).join('')}<span>${p.energy}</span>${hb('ki','気力と手札')}</div>`+[['draw','山札'],['disc','捨て札'],['out','除外']].map(([k,t])=>`<button data-pile="${k}">${t} ${p[k].length}</button>`).join('');
  const qOn=S.cur!==m&&S.over===null;
