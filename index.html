@@ -170,7 +170,7 @@ const CARDS={
 const IDS=Object.keys(CARDS);
 // 遊びながら決まったルール。調整画面には出さない
 const FIXED={refill:'fill',way:'both',pair:'same',tie:'keep',last:'round',send:'bad',badGo:'stay',sale:0};
-const defaults=()=>({goal:10,hand:6,energy:3,income:3,slots:6,lot:2,swap:1,bonus:2,coin2:2,keep:2,refill:'fill',studyDraw:3,workKi:1,workDraw:1,tradeCoin:3,tradeDraw:1,sale:0,fightKyo:1,badPts:2,send:'bad',badGo:'stay',last:'round',cpu:'normal',healthDraw:1,tripDraw:2,musuDraw:1,daiKi:2,way:'both',pair:'same',tie:'keep',mode:'cpu',cards:Object.fromEntries(IDS.map(i=>[i,{pts:CARDS[i].pts,cost:CARDS[i].cost,start:CARDS[i].start,price:CARDS[i].price,w:CARDS[i].w}]))});
+const defaults=()=>({goal:10,hand:6,energy:3,income:3,slots:6,lot:2,swap:1,bonus:0,coin2:2,keep:2,refill:'fill',studyDraw:3,workKi:1,workDraw:1,tradeCoin:3,tradeDraw:1,sale:0,fightKyo:1,badPts:2,send:'bad',badGo:'stay',last:'round',cpu:'normal',healthDraw:1,tripDraw:2,musuDraw:1,daiKi:2,way:'both',pair:'same',tie:'keep',mode:'cpu',cards:Object.fromEntries(IDS.map(i=>[i,{pts:CARDS[i].pts,cost:CARDS[i].cost,start:CARDS[i].start,price:CARDS[i].price,w:CARDS[i].w}]))});
 let C=defaults();
 const cost=i=>C.cards[i].cost??99,pts=i=>C.cards[i].pts||0,luck=i=>!!CARDS[i].luck,ill=i=>i==='kyo'||i==='bad',nm=i=>CARDS[i].n;
 const uniq=a=>IDS.filter(i=>a.includes(i)),count=(a,i)=>a.filter(x=>x===i).length;
@@ -485,9 +485,9 @@ function boot(d){let o=d?.S?d:null;if(!o)try{o=JSON.parse(localStorage.odb_omiku
  // なくなった札を使っている途中の対戦は続けられないので、設定だけ引き継ぐ
  if(o?.S?.pl&&[...o.S.market,...o.S.pl.flatMap(p=>[...deckOf(p),...p.out])].some(i=>i&&!CARDS[i]))o.S=null;
  // 初期値を更新した版。一度だけ新しい初期値にそろえる（同じ設定で遊んでいる対戦は残す）
- const V='12',flat=c=>JSON.stringify(NUM.map(([k])=>c[k]).concat(IDS.map(i=>['pts','cost','start','price','w'].map(f=>c.cards[i][f]??0))));
+ const V='13',flat=c=>JSON.stringify(NUM.map(([k])=>c[k]).concat(IDS.map(i=>['pts','cost','start','price','w'].map(f=>c.cards[i][f]??0))));
  try{const v=localStorage.odb_omikujiV;localStorage.odb_omikujiV=V;
-  if(['8','9','10','11'].includes(v)){for(const c of[base,o?.C])if(good(c)){const q=c.cards;c.tradeDraw=1;if(q.study.price===3)q.study.price=2;if(q.work.price===5)q.work.price=3;if(q.work.w===1)q.work.w=2;if(c.cards.chu.w===3)c.cards.chu.w=4;if(c.cards.fight.price===3)c.cards.fight.price=5}if(good(base))setBase(base)} // 中吉の出やすさ3→4、争い事の価格3→5、ぶん回し向けの調整（学問2銭、願望3銭・出やすさ2、商売で1枚引く）。自分で変えた値と対戦は残す
+  if(['8','9','10','11','12'].includes(v)){for(const c of[base,o?.C])if(good(c)){if(c.bonus===2)c.bonus=0;if(v==='12')continue;const q=c.cards;c.tradeDraw=1;if(q.study.price===3)q.study.price=2;if(q.work.price===5)q.work.price=3;if(q.work.w===1)q.work.w=2;if(c.cards.chu.w===3)c.cards.chu.w=4;if(c.cards.fight.price===3)c.cards.fight.price=5}if(good(base))setBase(base)} // 中吉の出やすさ3→4、争い事の価格3→5、ぶん回し向けの調整（学問2銭、願望3銭・出やすさ2、商売で1枚引く）、後攻の手札+2枚をなくす。自分で変えた値と対戦は残す
   else if(v!==V){base=null;if(good(o?.C))o.C.last='round';if(!good(o?.C)||flat(o.C)!==flat(defaults()))o=null;setBase(defaults())}
   // 直した設定はここで保存する（タイトルを見ただけで閉じても、次に古い値へ戻らないように）
   if(v!==V){if(o?.C)localStorage.odb_omikuji2=JSON.stringify({C:o.C,S:o.S||null});else delete localStorage.odb_omikuji2}}catch{}
