@@ -359,15 +359,18 @@ async function cpu(){const id=++run,wait=ms=>new Promise(r=>setTimeout(r,ms));le
 // ダイアログが閉じたら続きへ
 const after=cb=>{const f=()=>{if(dlg.open)return;dlg.removeEventListener('close',f);cb()};dlg.addEventListener('close',f)};
 const RAIN=()=>'<div class="rain" aria-hidden="true">'+Array.from({length:16},(_,k)=>`<i style="left:${(k*6.3+2)%100}%;animation-delay:${-(k*7%13)/5}s"></i>`).join('')+'</div>';
+// 対戦の開始と終了を数える（解析タグがあるページでだけ動く。送るのは対戦の種類のみ）
+const track=(k,t)=>{try{const m=two()?'two':'cpu';window.goatcounter?.count?.({path:`omikuji-deckbuild/${k}-${m}`,title:`おみくじデッキビルド：${t}（${m==='two'?'2人':'CPU'}）`,event:true})}catch{}};
 // 結果をXに投稿する画面のURL
 function shareUrl(l){const w=S.over,a=S.pl[w].pts,b=S.pl[1-w].pts,lv={easy:'よわい',normal:'ふつう',hard:'つよい'}[C.cpu],t=Math.ceil(S.turn/2);
  const text=(two()?`2人で対戦して、${a}対${b}で決着！（${t}ターン）\n勝った人の運勢は「${nm(l)}」`:w===me()?`CPU（${lv}）に${a}対${b}で勝ちました！（${t}ターン）\n今回の運勢は「${nm(l)}」`:`CPU（${lv}）に${b}対${a}で負けました…（${t}ターン）\n今回の運勢は「${nm(l)}」`)+'\n#おみくじデッキビルド\n';
  return'https://x.com/intent/post?text='+encodeURIComponent(text)+'&url='+encodeURIComponent('https://takoshiut.github.io/omikuji-deckbuild/')}
-function finish(){const w=S.over,d=S.pl[w].pts-S.pl[1-w].pts,win=two()||w===me(),luckNo=win?(d>=5?'dai':'chu'):d>=5?'kyo':'sho';
+function finish(){if(!S.counted){S.counted=true;save();track('finish','最後まで遊んだ')}
+ const w=S.over,d=S.pl[w].pts-S.pl[1-w].pts,win=two()||w===me(),luckNo=win?(d>=5?'dai':'chu'):d>=5?'kyo':'sho';
  open(`${win?RAIN():''}<h2>${name(w)}の勝ち${win?'！':''}</h2>${face(luckNo,'div','lot')}<p>${two()?'勝った人の':'あなたの'}運勢は「${nm(luckNo)}」。${{dai:'文句なしの大勝です。',chu:'よい勝負でした。',sho:'あと一歩でした。',kyo:'結んで厄落とししましょう。'}[luckNo]}</p><div class="vs">${[0,1].map(x=>`<span>${name(x)}<b>${S.pl[x].pts}</b></span>`).join('')}</div><details><summary>最終デッキを見る（${Math.ceil(S.turn/2)}ターン）</summary>${[0,1].map(x=>`<p class="mini"><b>${name(x)}</b><br>${list(deckOf(S.pl[x]))}</p>`).join('')}</details><a class="share" id="fShare" target="_blank" rel="noopener" href="${shareUrl(luckNo)}">結果をXで共有</a><div class="row"><button class="lite" id="fMenu">メニュー</button><button class="go" id="fNew">もう一度</button></div>`,0,'fest');
  $('fNew').onclick=fresh;$('fMenu').onclick=title}
 const BOX='<svg viewBox="0 0 90 130" aria-hidden="true"><path d="M42 2h6v30h-6z" fill="#f0cf8a"/><path d="M42 2h6v8h-6z" fill="#b92b1a"/><path d="M20 28 45 20l25 8v88l-25 12-25-12z" fill="#7a4a24"/><path d="M45 36l25-8v88l-25 12z" fill="#5e3a1f"/><path d="M20 28l25-8 25 8-25 8z" fill="#a06a38"/><path d="M26 50l13 5v44l-13-6z" fill="#fffdf8"/></svg>';
-function fresh(){run++;shut();undo=[];sel=null;shown=[0,0];S=newGame();S.you=two()?0:Math.random()*2|0;$('title').hidden=true;render();
+function fresh(){run++;shut();undo=[];sel=null;shown=[0,0];S=newGame();S.you=two()?0:Math.random()*2|0;track('start','対戦を始めた');$('title').hidden=true;render();
  const start=()=>{if(two())return next();const f=S.you===0;
   open(`<div class="box">${BOX}<p><b style="font-size:26px">あなたは${f?'先攻':'後攻'}</b><br>${f?'あなたの番から始めます。':`相手の番から始めます。${C.bonus?`最初の番だけ${C.bonus}枚多く引けます。`:''}`}</p></div><div class="row"><button class="go" data-x>始める</button></div>`);after(next)};
  let seen=1;try{seen=localStorage.odb_omikujiGuide;localStorage.odb_omikujiGuide=1}catch{}
