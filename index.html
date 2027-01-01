@@ -31,11 +31,11 @@ main,header{width:100%;max-width:720px;margin:0 auto;padding-inline:16px}[hidden
 {const e=document.createElement('div');e.style.cssText='position:absolute;visibility:hidden;width:1em;height:1px;font-size:100px';document.documentElement.append(e);const k=e.offsetWidth/100;e.remove();if(k>.5&&k<4)document.documentElement.style.setProperty('--tz',k)}
 </script></head><body>
 <style>
-header{display:flex;gap:8px;align-items:center;padding-block:4px}
-h1{white-space:nowrap;font:800 calc(17px/var(--tz,1))/1.1 "Shippori Mincho",serif;margin:0 auto 0 0}
-header button{padding-inline:10px;font-size:calc(14px/var(--tz,1));white-space:nowrap}
+header{display:flex;gap:5px;align-items:center;padding-block:4px}
+h1{white-space:nowrap;font:800 calc(14px/var(--tz,1))/1.1 "Shippori Mincho",serif;margin:0 auto 0 0}
+header button{padding-inline:8px;font-size:calc(14px/var(--tz,1));white-space:nowrap}
 </style>
-<header><h1>おみくじデッキビルド</h1><button id="bRule">遊び方</button><button id="bMenu">メニュー</button></header>
+<header><h1>おみくじデッキビルド</h1><button id="bLog">記録</button><button id="bRule">遊び方</button><button id="bMenu">メニュー</button></header>
 <style>
 main{flex:1;min-height:0;overflow-y:auto;overflow-x:hidden;display:grid;gap:4px;align-content:space-between;padding-bottom:8px}
 .side{display:grid;gap:4px}
@@ -55,7 +55,7 @@ main{flex:1;min-height:0;overflow-y:auto;overflow-x:hidden;display:grid;gap:4px;
 #draws u{text-decoration:none;width:calc(100% - 8px);max-width:56px;height:22px;margin-bottom:-3px;padding-top:3px;background:var(--paper);display:grid;place-items:center}#draws u b{width:19px;height:19px;border-radius:50%;background:var(--c);color:#fff;font-size:calc(14px/var(--tz,1));line-height:19px;text-align:center}#draws .no u,#draws .no strong{background:#dccabb}
 #bLot,#bSwap{background:var(--straw);color:var(--ink);padding:3px 10px;font-size:calc(15px/var(--tz,1));line-height:1.25;white-space:nowrap}#bSwap{background:var(--paper)}#bLot small,#bSwap small{display:block;font-size:calc(13px/var(--tz,1));font-weight:500}#bLot:disabled,#bSwap:disabled{opacity:.55}
 #hand{flex-wrap:nowrap;gap:5px;overflow-x:auto;overflow-y:hidden;padding:12px 3px 4px;margin-inline:-3px;min-height:128px;justify-content:safe center}#hand .card{flex:1 0 36px;width:auto;max-width:76px;height:112px;padding-block:5px}#hand strong{font-size:calc(22px/var(--tz,1))}#hand.many .card span{display:none}#hand.many .card{justify-content:flex-start;gap:8px}
-#stage{background:none;padding:0;min-height:26px;display:block;border-radius:0;text-align:left;font-weight:500;font-size:calc(15px/var(--tz,1));width:100%}
+#stage{margin:0;min-height:26px;display:block;border-radius:0;text-align:left;font-weight:500;font-size:calc(15px/var(--tz,1));width:100%}
 .box{display:grid;justify-items:center;gap:12px;text-align:center}.box svg{width:90px;height:130px;animation:shake .7s}@keyframes shake{20%,60%{transform:rotate(-18deg)}40%,80%{transform:rotate(18deg)}}
 .box .card{width:88px;animation:rise .4s .6s backwards}.box p{animation:rise .4s .6s backwards}@keyframes rise{from{opacity:0;transform:translateY(20px)}}
 .piles{display:flex;gap:4px;align-items:center;flex-wrap:wrap}
@@ -105,7 +105,7 @@ dialog.fest .lot span{display:none}a.share{position:relative;display:grid;place-
 <button id="seen"></button>
 <p id="final" role="status" hidden></p>
 <section id="market" aria-label="市場"></section>
-<button id="stage"></button>
+<p id="stage" role="status"></p>
 <section class="side" id="mine" aria-label="自分"></section>
 <div class="piles" id="piles"></div>
 <div class="cards" id="hand"></div>
@@ -306,7 +306,7 @@ function render(){
  const m=me(),p=S.pl[m],q=S.pl[1-m],L=S.last,on=myTurn()&&S.over===null;
  $('foe').innerHTML=side(1-m);$('mine').innerHTML=side(m);shown=S.pl.map(p=>p.pts);
  $('market').innerHTML=`<div class="top"><div><h2>市場 ${hb('market','市場')}</h2>賽銭 <b>${p.coin}</b></div>${on&&C.sale&&S.buys?`<small class="deal">${S.buys}枚購入<br>次は${C.sale*S.buys}引き</small>`:''}<span></span>${C.swap?`<button id="bSwap"${on&&canSwap(S)?'':' disabled'}>入替え<small>${C.swap}賽銭</small></button>`:''}${C.way==='buy'?'':`<button id="bLot"${on&&canLot(S)?'':' disabled'}>くじ引き購入<small>${lotNow(S)}賽銭</small></button>`}</div><div id="draws">${S.market.map((i,k)=>i?`<button data-slot="${k}" class="${on&&canBuy(S,k)?'':'no'}" style="--c:${CARDS[i].c}"><u>${luck(i)||ill(i)?'':`<b>${cost(i)}</b>`}</u><strong${nm(i).length<2?' class="h"':nm(i).length>2?' class="l"':''}>${nm(i)}</strong><span>${C.way==='lot'||ill(i)?'くじ引き':priceNow(S,i)<price(i)?`<s>${price(i)}</s> ${priceNow(S,i)}銭`:price(i)+'銭'}</span></button>`:'').join('')}</div>`;
- $('stage').innerHTML=L?`<b>${name(L.who)}</b> ${!L.i||/^(くじ|指名購入|.番の)/.test(L.t)?'':nm(L.i)+'：'}${L.t}　<u>記録</u>${S.chain>1?`　この手番${S.chain}枚目`:''}`:'先攻から始めます。';
+ $('stage').innerHTML=L?`<b>${name(L.who)}</b> ${!L.i||/^(くじ|指名購入|.番の)/.test(L.t)?'':nm(L.i)+'：'}${L.t}${S.chain>1?`　この手番${S.chain}枚目`:''}`:'先攻から始めます。';
  $('piles').innerHTML=`<div class="ki">気力 ${Array.from({length:Math.min(3,Math.max(C.energy,p.energy))},(_,k)=>`<i class="${k<p.energy?'on':''}"></i>`).join('')}<span>${p.energy}</span>${hb('ki','気力と手札')}</div>`+[['draw','山札'],['disc','捨て札'],['out','除外']].map(([k,t])=>`<button data-pile="${k}">${t} ${p[k].length}</button>`).join('');
  const qOn=S.cur!==m&&S.over===null;
  $('seen').innerHTML=(qOn?`<b>気力${q.energy}</b>`:`<span>${C.keep?'残した札':'手札'}</span>`)+(q.hand.map(i=>`<i style="--c:${CARDS[i].c}">${nm(i)}</i>`).join('')||`<span>${qOn?'手札なし':'なし'}</span>`);
@@ -441,7 +441,7 @@ $('tLv').onclick=e=>{const l=e.target.closest('[data-lv]')?.dataset.lv;if(l){C.c
 $('tCont').onclick=resume;$('tCpu').onclick=()=>begins('cpu');$('tTwo').onclick=()=>begins('two');$('cord').innerHTML=knot.repeat(7);
 $('piles').onclick=e=>{const k=e.target.closest('[data-pile]')?.dataset.pile;if(!k)return;const a=S.pl[me()][k],z=k==='disc'?S.pl[me()].aside||[]:[];open(`<h2>${{draw:'山札',disc:'捨て札',out:'除外'}[k]} ${a.length}枚</h2>${k==='draw'?'<p class="mini">種類ごとに並べています。引く順番とは違います。</p>':''}<div class="cards">${uniq(a).flatMap(i=>Array(count(a,i)).fill(face(i))).join('')||'<p>なし</p>'}</div>${z.length?`<h3>脇に置いた札 ${z.length}枚</h3><p class="mini">手番の終わりに捨て札へ入ります。</p><div class="cards">${z.map(i=>face(i)).join('')}</div>`:''}${closeB}`)};
 $('seen').onclick=()=>{const o=1-me(),a=S.pl[o].hand,on=S.cur===o&&S.over===null;open(`<h2>${name(o)}の${on||!C.keep?'手札':'残した札'}</h2>${on||!C.keep?'':'<p class="mini">次の手番も手札にある札です。</p>'}${uniq(a).map(i=>`<p class="mini">${need(i)}<b>${nm(i)}${count(a,i)>1?'×'+count(a,i):''}</b> ${text(i)}</p>`).join('')||'<p>なし</p>'}${closeB}`)};
-$('stage').onclick=()=>open(`<h2>記録</h2>${[...S.log].reverse().map(l=>`<p class="mini"><b>${Math.ceil(l.turn/2)}手番目 ${name(l.who)}</b> ${!l.i||/^(くじ|指名購入|.番の)/.test(l.t)?'':nm(l.i)+'：'}${l.t}</p>`).join('')||'<p>まだありません。</p>'}${closeB}`);
+$('bLog').onclick=()=>open(`<h2>記録</h2>${[...S.log].reverse().map(l=>`<p class="mini"><b>${Math.ceil(l.turn/2)}手番目 ${name(l.who)}</b> ${!l.i||/^(くじ|指名購入|.番の)/.test(l.t)?'':nm(l.i)+'：'}${l.t}</p>`).join('')||'<p>まだありません。</p>'}${closeB}`);
 function boot(d){let o=d?.S?d:null;if(!o)try{o=JSON.parse(localStorage.odb_omikuji2)}catch{}
  const good=c=>c?.goal&&IDS.every(i=>c.cards?.[i]);
  try{base=JSON.parse(localStorage.odb_omikujiBase)}catch{}
