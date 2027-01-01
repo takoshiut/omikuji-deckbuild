@@ -472,10 +472,12 @@ function boot(d){let o=d?.S?d:null;if(!o)try{o=JSON.parse(localStorage.odb_omiku
  // なくなった札を使っている途中の対戦は続けられないので、設定だけ引き継ぐ
  if(o?.S?.pl&&[...o.S.market,...o.S.pl.flatMap(p=>[...deckOf(p),...p.out])].some(i=>i&&!CARDS[i]))o.S=null;
  // 初期値を更新した版。一度だけ新しい初期値にそろえる（同じ設定で遊んでいる対戦は残す）
- const V='10',flat=c=>JSON.stringify(NUM.map(([k])=>c[k]).concat(IDS.map(i=>['pts','cost','start','price','w'].map(f=>c.cards[i][f]??0))));
+ const V='11',flat=c=>JSON.stringify(NUM.map(([k])=>c[k]).concat(IDS.map(i=>['pts','cost','start','price','w'].map(f=>c.cards[i][f]??0))));
  try{const v=localStorage.odb_omikujiV;localStorage.odb_omikujiV=V;
-  if(v==='8'||v==='9'){for(const c of[base,o?.C])if(good(c)){if(v==='8'&&c.cards.chu.w===3)c.cards.chu.w=4;if(c.cards.fight.price===3)c.cards.fight.price=5}if(good(base))setBase(base)} // 中吉の出やすさ3→4、争い事の価格3→5。自分で変えた値と対戦は残す
-  else if(v!==V){base=null;if(good(o?.C))o.C.last='round';if(!good(o?.C)||flat(o.C)!==flat(defaults()))o=null;setBase(defaults())}}catch{}
+  if(['8','9','10'].includes(v)){for(const c of[base,o?.C])if(good(c)){if(c.cards.chu.w===3)c.cards.chu.w=4;if(c.cards.fight.price===3)c.cards.fight.price=5}if(good(base))setBase(base)} // 中吉の出やすさ3→4、争い事の価格3→5。自分で変えた値と対戦は残す
+  else if(v!==V){base=null;if(good(o?.C))o.C.last='round';if(!good(o?.C)||flat(o.C)!==flat(defaults()))o=null;setBase(defaults())}
+  // 直した設定はここで保存する（タイトルを見ただけで閉じても、次に古い値へ戻らないように）
+  if(v!==V){if(o?.C)localStorage.odb_omikuji2=JSON.stringify({C:o.C,S:o.S||null});else delete localStorage.odb_omikuji2}}catch{}
  if(!good(base))setBase(good(o?.C)?o.C:defaults()); // 初回は、いま使っている設定を初期値として引き継ぐ
  try{if(o?.S?.market&&IDS.every(i=>o.C.cards[i])){C=o.C;S=o.S;shown=S.pl.map(p=>p.pts);return title()}}catch{}C=structuredClone(good(o?.C)?o.C:base);S=null;title()}
 boot();
