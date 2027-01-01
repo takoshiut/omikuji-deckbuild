@@ -145,7 +145,7 @@ const CARDS={
  dai:{n:'大吉',luck:1,pts:4,start:0,price:5,w:3,s:'3点',c:'#b92b1a'},
  chu:{n:'中吉',luck:1,pts:2,start:0,price:3,w:4,s:'2点',c:'#b92b1a'},
  sho:{n:'小吉',luck:1,pts:1,start:3,price:2,w:0,s:'1点',c:'#b92b1a'},
- musu:{n:'結ぶ',cost:1,start:2,price:2,w:1,s:'得点',c:'#241512',t:()=>`吉札2枚を結んで点を得る${also(C.musuDraw)}。${C.daiKi?`大吉どうしなら気力も${C.daiKi}増える。`:''}または凶1枚を結んで除外する（0点、引かない）。`},
+ musu:{n:'結ぶ',cost:1,start:2,price:2,w:1,s:'得点',c:'#241512',t:()=>`同じ吉札2枚で得点${C.musuDraw?`し、${C.musuDraw}枚引く`:'する'}。${C.daiKi?`大吉なら気力+${C.daiKi}。`:''}または、凶か大凶を1枚除外する。`},
  love:{n:'恋愛',cost:1,start:0,price:2,w:3,s:'相方',c:'#a3265f',t:'手札の吉札1枚を選び、同じ札を山札か捨て札から手札に加える。'},
  study:{n:'学問',cost:1,start:0,price:3,w:3,s:'引く',c:'#1d4a3a',t:()=>`山札から${C.studyDraw}枚引く。`},
  money:{n:'金運',cost:1,start:0,price:3,w:2,s:'1点獲得',c:'#7a5200',t:'1点を得る。使ったらゲームから除外。'},
@@ -336,7 +336,7 @@ dlg.addEventListener('click',e=>{if(e.target.closest('[data-x]'))shut()});
 function use(){const i=S.pl[S.cur].hand[sel],o=i?options(S,i):[];if(!o.length||!myTurn())return;
  const go=a=>{const p=S.pl[S.cur],d=p.draw.join();undo.push(JSON.stringify(S));const from=box($('hand').children[sel]);play(S,i,a);if(p.draw.join()!==d)undo=[];sel=null;render();if(i==='fight')fly(C.send,from,1-S.cur,C.fightKyo);if(S.over!==null)finish();else cheer()};
  if(o.length===1&&(i==='musu'||!o[0].length))return go(o[0]);
- choose({musu:'どれを結ぶ？',love:'どの札の相方を探す？',health:'どれを除外する？',trip:'どれを捨てる？'}[i],o.map((a,k)=>optRow(k,a[0],a.map(nm).join('と'),i==='musu'?(ill(a[0])?'除外する（0点）':tieVal(a)+'点'):need(a[0])+text(a[0]))).join(''),k=>go(o[k]),cancel)}
+ choose({musu:'どれを結ぶ？',love:'どの札の相方を探す？',health:'どれを除外する？',trip:'どれを捨てる？'}[i],o.map((a,k)=>optRow(k,a[0],a.map(nm).join('と'),i==='musu'?(ill(a[0])?'ゲームから除外する。点は入らない。':tieVal(a)+'点'):need(a[0])+text(a[0]))).join(''),k=>go(o[k]),cancel)}
 function slot(k){const i=S.market[k];if(!i)return;const ok=myTurn()&&canBuy(S,k);
  open(`<h2>市場の札</h2><div class="opt"><button disabled style="opacity:1">${face(i)}<span><b>${need(i)}${nm(i)}</b>${text(i)}</span></button></div><p class="mini" style="margin-top:12px">${ill(i)?'指名購入はできません。くじ引き購入で当たるとデッキに入ります。':C.way==='lot'?'くじ引き購入で当たると手に入ります。':ok?'買った札は捨て札に入り、市場はすぐ補充されます。':`価格は${priceNow(S,i)}賽銭です。今は購入できません。`}</p><div class="row"><button class="lite" data-x>閉じる</button>${ok?`<button class="go" id="kBuy">指名購入（${priceNow(S,i)}賽銭）</button>`:''}</div>`);
  if(ok)$('kBuy').onclick=()=>{undo=[];const from=slotBox(k);buy(S,k);shut();render();fly(i,from,S.cur)}}
