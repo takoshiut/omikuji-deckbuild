@@ -151,7 +151,7 @@ const CARDS={
  money:{n:'金運',cost:1,start:0,price:3,w:2,s:'1点獲得',c:'#7a5200',t:'1点を得る。使ったらゲームから除外。'},
  work:{n:'仕事',cost:0,start:0,price:5,w:1,s:'気力を得る',c:'#7a5200',t:()=>`気力を${C.workKi}増やす${also(C.workDraw)}。`},
  trade:{n:'商売',cost:0,start:0,price:3,w:3,s:'賽銭',c:'#7a5200',t:()=>`賽銭を${C.tradeCoin}得る${also(C.tradeDraw)}。`},
- health:{n:'健康',cost:1,start:0,price:2,w:3,s:'除外',c:'#1d4a3a',t:()=>`手札1枚をゲームから除外する${also(C.healthDraw)}（デッキ圧縮）。`},
+ health:{n:'健康',cost:1,start:0,price:2,w:3,s:'除外',c:'#1d4a3a',t:()=>`手札1枚をゲームから除外する${also(C.healthDraw)}。`},
  trip:{n:'旅立ち',cost:0,start:0,price:1,w:3,s:'入替',c:'#1d4a3a',t:()=>`手札1枚を捨てて、${C.tripDraw}枚引く。`},
  fight:{n:'争い事',cost:1,start:0,price:3,w:2,s:'妨害',c:'#4a2a6b',t:()=>`相手の捨て札に${nm(C.send)}を${C.fightKyo}枚加える。`},
  kyo:{n:'凶',start:3,w:0,s:'使えない',c:'#5b5350',t:'使えない札。「結ぶ」か「健康」で除外できる。'},
