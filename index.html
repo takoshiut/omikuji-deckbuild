@@ -1,0 +1,429 @@
+<!DOCTYPE html>
+<html lang="ja"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>おみくじデッキビルド</title>
+<meta name="description" content="同じ吉札2枚と「結ぶ」で点を取る、おみくじのデッキ構築カードゲーム。CPU戦と、1台を交代で使う2人対戦で遊べます。">
+<meta name="theme-color" content="#b92b1a">
+<link rel="canonical" href="https://takoshiut.github.io/omikuji-deckbuild/">
+<link rel="icon" href="icon.png" type="image/png">
+<link rel="apple-touch-icon" href="icon.png">
+<meta property="og:type" content="website">
+<meta property="og:title" content="おみくじデッキビルド">
+<meta property="og:description" content="同じ吉札2枚と「結ぶ」で点を取る、おみくじのデッキ構築カードゲーム。CPU戦と、1台を交代で使う2人対戦で遊べます。">
+<meta property="og:url" content="https://takoshiut.github.io/omikuji-deckbuild/">
+<meta property="og:site_name" content="たこたこ研究所">
+<meta property="og:image" content="https://takoshiut.github.io/omikuji-deckbuild/ogp.png">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Shippori+Mincho:wght@700;800&family=Zen+Kaku+Gothic+New:wght@500;700&display=swap">
+<style>
+:root{--red:#b92b1a;--deep:#8c1c10;--paper:#fffdf8;--ink:#241512;--straw:#f0cf8a;--pine:#1d4a3a}
+strong{text-orientation:upright;white-space:nowrap}*{box-sizing:border-box;min-width:0}
+html,body{height:100%}body{display:flex;flex-direction:column;margin:0;background:var(--red);color:#fff;color-scheme:light;font:500 16px/1.5 "Zen Kaku Gothic New","Hiragino Sans",sans-serif;overflow-x:clip;-webkit-text-size-adjust:100%}
+button,input,select{font:inherit;color:inherit}
+button{min-height:44px;border:0;border-radius:6px;padding:6px 14px;background:var(--deep);color:#fff;font-weight:700;cursor:pointer;touch-action:manipulation}
+button:disabled{opacity:.45;cursor:default}
+button.go{background:var(--ink)}button.lite{background:#eadfd2;color:var(--ink)}
+:focus-visible{outline:3px solid var(--straw);outline-offset:2px}
+main,header{width:100%;max-width:720px;margin:0 auto;padding-inline:16px}[hidden]{display:none!important}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style></head><body>
+<style>
+header{display:flex;gap:8px;align-items:center;padding-block:4px}
+h1{white-space:nowrap;font:800 17px/1.1 "Shippori Mincho",serif;margin:0 auto 0 0}
+header button{padding-inline:10px;font-size:14px;white-space:nowrap}
+</style>
+<header><h1>おみくじデッキビルド</h1><button id="bRule">遊び方</button><button id="bMenu">メニュー</button></header>
+<style>
+main{flex:1;min-height:0;overflow-y:auto;overflow-x:hidden;display:grid;gap:4px;align-content:space-between;padding-bottom:8px}
+.side{display:grid;gap:4px}
+.who{display:flex;justify-content:space-between;align-items:baseline;font-weight:700}
+.who b{font:800 24px/1 "Shippori Mincho",serif}
+.who span{font-size:14px;font-weight:500}
+.rope{display:flex;flex-wrap:wrap;gap:2px 0;padding:0 6px;background:linear-gradient(#0000 5px,var(--straw) 5px,#c99c4b 12px,#0000 12px) 0 0/100% 38px}
+.rope i{flex:1 0 28px;max-width:140px;height:38px;display:grid;justify-items:center}
+.rope svg{width:22px;height:38px;overflow:visible}
+.rope .new svg{animation:tie .5s ease-out;transform-origin:50% 12px}
+@keyframes tie{from{transform:rotate(-25deg) scale(1.5);opacity:0}}
+#market{background:var(--deep);margin-inline:-16px;padding:6px 16px 8px;display:grid;gap:5px}
+#market .top{display:flex;align-items:center;gap:10px;font-weight:700}#market .top{gap:8px}#market .top div{flex:none}#market h2{white-space:nowrap}#bLot{padding-inline:8px;font-size:15px;white-space:nowrap}#market .deal{font-size:13px;line-height:1.3;color:var(--straw);white-space:nowrap}#draws s{opacity:.7}#draws span{white-space:nowrap}#market h2{font:800 18px/30px "Shippori Mincho",serif;margin:0;display:flex;gap:8px}#market .top div{line-height:1.2}#market .top span{margin-right:auto}#market .top b{font:800 24px/1 "Shippori Mincho",serif}
+#draws{display:grid;grid-template-columns:repeat(auto-fit,minmax(44px,1fr));gap:4px}
+#draws button{padding:4px 0;border-radius:3px;background:#5e3a1f;display:grid;justify-items:center;gap:3px;font-size:13px;line-height:1.2;border:1px solid #3a2111}
+#draws strong{width:calc(100% - 8px);max-width:56px;height:64px;display:grid;place-items:center;writing-mode:vertical-rl;background:var(--paper);color:var(--c);font:800 20px/1 "Shippori Mincho","Hiragino Mincho ProN",serif}
+#draws u{text-decoration:none;width:calc(100% - 8px);max-width:56px;height:22px;margin-bottom:-3px;padding-top:3px;background:var(--paper);display:grid;place-items:center}#draws u b{width:19px;height:19px;border-radius:50%;background:var(--c);color:#fff;font-size:14px;line-height:19px;text-align:center}#draws .no u,#draws .no strong{background:#dccabb}
+#bLot{background:var(--straw);color:var(--ink)}#bLot:disabled{opacity:.55}
+#hand{flex-wrap:nowrap;gap:5px;overflow-x:auto;overflow-y:hidden;padding:12px 3px 4px;margin-inline:-3px;min-height:128px;justify-content:safe center}#hand .card{flex:1 0 36px;width:auto;max-width:76px;height:112px;padding-block:5px}#hand strong{font-size:22px}#hand.many .card span{display:none}#hand.many .card{justify-content:flex-start;gap:8px}
+#stage{background:none;padding:0;min-height:26px;display:block;border-radius:0;text-align:left;font-weight:500;font-size:15px;width:100%}
+.box{display:grid;justify-items:center;gap:12px;text-align:center}.box svg{width:90px;height:130px;animation:shake .7s}@keyframes shake{20%,60%{transform:rotate(-18deg)}40%,80%{transform:rotate(18deg)}}
+.box .card{width:88px;animation:rise .4s .6s backwards}.box p{animation:rise .4s .6s backwards}@keyframes rise{from{opacity:0;transform:translateY(20px)}}
+.piles{display:flex;gap:4px;align-items:center;flex-wrap:wrap}
+button:disabled mark{opacity:1}.piles button{font-size:14px;padding:2px 7px;min-height:38px}
+button.q{position:relative;flex:none;width:30px;height:30px;min-height:0;padding:0;border-radius:50%;background:var(--paper);color:var(--red);font-size:17px;line-height:30px}button.q::after{content:"";position:absolute;inset:-7px}
+.who{gap:8px;white-space:nowrap}.who small{font-size:13px;margin-left:8px}.who .fd{display:inline-block;font-style:normal}.card.fly{position:fixed;z-index:4;width:52px;height:86px;padding:5px 1px;pointer-events:none}.card.fly strong{font-size:19px}.card.fly span{display:none}.card.fly em{font-size:13px;height:20px;line-height:20px;min-width:20px}.plus{position:fixed;z-index:4;pointer-events:none;font:800 24px/1 "Shippori Mincho",serif;color:var(--straw);text-shadow:0 0 4px var(--deep),0 0 4px var(--deep);transform:translate(-50%,0)}.who>span{margin-right:auto}
+.ki{display:flex;gap:3px;align-items:center;font-weight:700;margin-right:auto}
+.ki i{width:14px;height:14px;border-radius:50%;border:2px solid var(--straw)}.ki i.on{background:var(--straw)}
+.cards{display:flex;flex-wrap:wrap;gap:8px 6px;justify-content:center}
+.card{position:relative;width:calc((100% - 24px)/5);max-width:96px;height:148px;padding:6px 2px;background:var(--paper);color:var(--ink);border-radius:2px;display:flex;flex-direction:column;align-items:center;justify-content:space-between;box-shadow:0 3px 0 #0004;transition:transform .12s;line-height:1.1}
+.card::before{content:"";position:absolute;inset:3px;border:1px solid var(--c);pointer-events:none}
+.card em{font:700 14px/22px "Zen Kaku Gothic New",sans-serif;height:22px;min-width:22px;border-radius:11px;background:var(--c);color:#fff}
+.card em{text-align:center;padding:0}.card strong.h,#draws strong.h{writing-mode:horizontal-tb}
+#draws strong.l{font-size:18px;letter-spacing:0}.card strong.l{letter-spacing:0}
+.card em:empty{visibility:hidden}
+.card strong{writing-mode:vertical-rl;font:800 26px/1 "Shippori Mincho","Hiragino Mincho ProN",serif;color:var(--c);letter-spacing:.06em}
+.card span{font-size:13px;font-weight:700;white-space:nowrap}
+.card.sel{transform:translateY(-10px);box-shadow:0 0 0 3px var(--straw),0 12px 0 #0003}
+.card.dim{background:#e6d6cb}
+#seen{width:100%;min-height:30px;padding:0;background:none;display:flex;flex-wrap:wrap;gap:4px;align-items:center;font-size:14px;font-weight:500;text-align:left}#seen i{font-style:normal;font-weight:700;padding:2px 7px;border-radius:2px;background:var(--paper);color:var(--c);white-space:nowrap}#seen.old i{background:#e6d6cb}
+#hand.old .card{background:#e6d6cb}
+#final{margin:0 -16px;padding:8px 16px;background:var(--straw);color:var(--ink);font-weight:700;text-align:center}#final[hidden]{display:none}
+#act{flex:none;background:var(--paper);color:var(--ink);padding:8px max(16px,calc(50vw - 344px)) max(8px,env(safe-area-inset-bottom,0px))}
+#tip{margin:0 0 6px;min-height:42px;font-size:14px;line-height:1.5}#tip mark{font-size:14px;padding:0 8px}
+#act div{display:flex;gap:8px}#act div button{flex:1}#bUndo{flex:0 0 auto!important}
+</style>
+<style>
+#title{position:fixed;inset:0;z-index:5;overflow:auto;background:var(--red);display:grid;grid-template-columns:minmax(0,1fr);justify-items:center;align-content:safe center;gap:18px;padding:0 24px 24px}
+#title .cord{align-self:start;width:calc(100% + 48px);height:66px;margin-bottom:-4px;display:flex;justify-content:space-evenly;background:linear-gradient(#0000 16px,var(--straw) 16px,#c99c4b 28px,#0000 28px)}#title .cord svg{width:36px;height:62px;margin-top:10px}
+#title .art{position:relative;width:280px;height:276px}
+#title .art>svg{position:absolute;left:6px;bottom:0;width:150px;height:216px}
+#title h2{position:absolute;right:10px;top:0;margin:0;width:138px;height:272px;padding:16px 0;background:var(--paper);color:var(--red);font:800 54px/1 "Shippori Mincho","Hiragino Mincho ProN",serif;writing-mode:vertical-rl;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;outline:2px solid var(--red);outline-offset:-9px;box-shadow:0 6px 0 #0003;transform:rotate(3deg)}
+#title h2 small{display:block;font-size:30px;line-height:1.1;color:var(--ink)}#title p{margin:0;font-size:17px;font-weight:700;text-align:center}
+#title .by{font:700 16px/1.4 "Shippori Mincho","Hiragino Mincho ProN",serif;letter-spacing:.08em}#title nav{display:grid;grid-template-columns:1fr 1fr;gap:10px;width:min(340px,100%)}#title nav button{min-height:52px}#title nav .wide{grid-column:1/-1}#title .main{background:var(--paper);color:var(--red);font-size:18px}#title .cont{background:var(--straw);color:var(--ink);font-size:18px}
+#title .lv{display:flex;gap:6px;align-items:center;margin-top:-4px}#title .lv span{font-size:14px;font-weight:700;margin-right:auto;white-space:nowrap}#title .lv button{min-height:44px;padding:4px 11px;font-size:15px}#title .lv [aria-pressed=true]{background:var(--ink);box-shadow:inset 0 0 0 2px var(--straw)}
+@media(max-height:760px){#title{gap:12px;padding-bottom:12px}#title .art{zoom:.72}#title nav{gap:8px}#title nav button{min-height:46px}
+header button{min-height:40px}header{padding-block:2px}main{gap:2px;padding-bottom:4px}.rope{background-size:100% 32px}.rope i,.rope svg{height:32px}#seen{min-height:26px}#draws strong{height:58px}#draws strong.l{font-size:17px}#draws button{gap:1px}#draws u{margin-bottom:-1px}#hand{padding-block:8px 3px;min-height:106px}#hand .card{height:95px}#hand strong{font-size:20px}#hand .card.sel{transform:translateY(-6px)}#hand .card:has(strong.l) span{display:none}#act{padding-top:6px}}
+.how{display:grid;gap:10px;margin:0 0 12px;padding:0;list-style:none}.how li{display:grid;grid-template-columns:124px minmax(0,1fr);gap:12px;align-items:center;background:#f3e9dc;border-radius:6px;padding:10px;font-size:15px;line-height:1.5}.how li b{display:block;font-size:17px}
+.how .pic{display:flex;gap:3px;justify-content:center;align-items:center;font-weight:700}.how .card{width:38px;height:78px;padding:4px 1px;flex:none}.how .card strong{font-size:18px}.how .card span{display:none}.how .card em{font-size:13px;height:19px;line-height:19px;min-width:19px}.how .pt{font:800 34px/1 "Shippori Mincho",serif;color:var(--red)}.how .ball{display:flex;gap:5px}.how .ball i{width:26px;height:26px;border-radius:50%;background:#c99c4b}
+details{margin:12px 0 0}summary{min-height:44px;display:flex;align-items:center;font-weight:700;color:var(--red);cursor:pointer;text-decoration:underline;text-underline-offset:4px}
+.vs{display:flex;justify-content:center;gap:18px;align-items:baseline;margin:0 0 12px;font-weight:700}.vs b{font:800 52px/1 "Shippori Mincho",serif;color:var(--straw);margin-left:6px}
+dialog.fest .lot span{display:none}dialog.fest .lot em{display:none}dialog.fest .lot{justify-content:center;width:84px;height:138px;margin:0 auto 10px;animation:pop .6s .2s cubic-bezier(.2,1.6,.4,1) backwards}dialog.fest summary{color:var(--straw);justify-content:center}
+</style>
+<section id="title" aria-label="タイトル"><div class="cord" id="cord" aria-hidden="true"></div><div class="art"><svg viewBox="0 0 90 130" aria-hidden="true"><path d="M42 2h6v30h-6z" fill="#f0cf8a"/><path d="M42 2h6v8h-6z" fill="#fffdf8"/><path d="M20 28 45 20l25 8v88l-25 12-25-12z" fill="#7a4a24"/><path d="M45 36l25-8v88l-25 12z" fill="#5e3a1f"/><path d="M20 28l25-8 25 8-25 8z" fill="#a06a38"/><path d="M26 46l13 5v48l-13-6z" fill="#fffdf8"/></svg><h2>おみくじ<small>デッキビルド</small></h2></div><p>吉札を集めて結ぶ、2人用カードゲーム</p><nav><button class="wide cont" id="tCont" hidden>つづきから</button><button class="wide main" id="tCpu">CPUと対戦</button><div class="wide lv" id="tLv" role="group" aria-label="CPUの強さ"><span>CPUの強さ</span><button data-lv="easy">よわい</button><button data-lv="normal">ふつう</button><button data-lv="hard">つよい</button></div><button class="wide" id="tTwo">2人で対戦（1台を交代）</button><button id="tRule">遊び方</button><button id="bSet">ルールを調整</button></nav><p class="by">たこたこ研究所</p></section>
+<main>
+<section class="side" id="foe" aria-label="相手"></section>
+<button id="seen"></button>
+<p id="final" role="status" hidden></p>
+<section id="market" aria-label="市場"></section>
+<button id="stage"></button>
+<section class="side" id="mine" aria-label="自分"></section>
+<div class="piles" id="piles"></div>
+<div class="cards" id="hand"></div>
+</main>
+<div id="act"><p id="tip"></p><div><button class="lite" id="bUndo">1手戻す</button><button class="go" id="bUse">使う</button><button id="bEnd">番を終える</button></div></div>
+<style>
+dialog{border:0;border-radius:8px;padding:18px 16px;width:min(560px,calc(100vw - 20px));max-width:none;max-height:88dvh;overflow:auto;background:var(--paper);color:var(--ink)}
+dialog::backdrop{background:#2a0a05b8}
+dialog h2{font:800 24px/1.2 "Shippori Mincho",serif;margin:0 0 8px}dialog.fest{background:var(--deep);color:#fff;text-align:center;overflow:hidden;padding-block:26px 18px}dialog.fest h2{padding:0 40px;font-size:32px}dialog.fest .big{font:800 76px/1 "Shippori Mincho",serif;color:var(--straw);margin:4px 0 10px;animation:pop .6s .25s cubic-bezier(.2,1.6,.4,1) backwards}dialog.fest .big small{font-size:28px}
+dialog.fest>*:not(.rain){position:relative}.bell{width:92px;height:104px;transform-origin:50% 4px;animation:ring 1.5s ease-out}@keyframes ring{0%,100%{transform:rotate(0)}12%,44%{transform:rotate(20deg)}28%,60%{transform:rotate(-20deg)}76%{transform:rotate(8deg)}}@keyframes pop{from{transform:scale(0)}}
+.rain{position:absolute;inset:0;pointer-events:none}.rain i{position:absolute;top:-40px;width:10px;height:30px;background:var(--paper);border-top:8px solid var(--red);opacity:0;animation:fall 2.6s linear infinite}@keyframes fall{0%{opacity:.9;transform:rotate(0)}100%{opacity:.5;transform:translate(24px,620px) rotate(520deg)}}
+.steps{display:flex;gap:3px;justify-content:center;margin:0 0 12px}.steps b{align-self:center;color:var(--straw)}dialog .cap{margin:0 0 4px;font-weight:700}.steps span{flex:1 1 auto;display:grid;place-content:center;white-space:nowrap;padding:8px 1px;border-radius:4px;background:var(--red);font-size:14px;font-weight:700;line-height:1.35}.steps span.now{background:var(--straw);color:var(--ink)}
+dialog .x{position:sticky;top:-10px;z-index:3;width:44px;padding:0;margin:-10px -8px -34px auto;display:grid;place-items:center}dialog h3{font-size:16px;margin:18px 0 4px}
+dialog h2{padding-right:48px;min-height:32px}dialog p{margin:0 0 10px}dialog .row{display:flex;flex-wrap:wrap;gap:8px;margin-top:14px}dialog .row button{flex:1 0 auto}
+dialog .card{border:1px solid #d9c9b8;box-shadow:none}
+.opt{display:grid;gap:8px}.opt button{display:grid;grid-template-columns:58px 1fr;gap:12px;align-items:center;text-align:left;background:#f3e9dc;color:var(--ink);font-weight:500;padding:8px}
+.opt .card{width:58px;height:88px;padding:4px 2px}.opt .card strong{font-size:17px}.opt .card span{display:none}.opt .card em{font-size:13px}
+.opt b{display:block;font-size:17px}
+mark{display:inline-block;margin:0 6px 0 0;padding:1px 10px;border-radius:99px;background:var(--ink);color:#fff;font-weight:700;font-size:16px;white-space:nowrap}
+.mini{font-size:14px;line-height:1.7}
+.set{display:grid;grid-template-columns:1fr 84px;gap:6px 10px;align-items:center}
+dialog input,dialog select{width:100%;min-height:44px;font-size:16px;border:1px solid #a8907c;border-radius:4px;background:#fff;color:var(--ink);padding:4px 6px}
+.set select{grid-column:1/-1}.set label:has(+select){grid-column:1/-1;margin-bottom:-4px}
+table{width:100%;border-collapse:collapse;table-layout:fixed}th{font-size:13px;text-align:left;padding:4px}td{padding:3px;font-weight:700;font-size:15px}td input{text-align:center}
+th:first-child{width:23%}td input{padding:4px 0}
+.bar{display:grid;grid-template-columns:4.6em 1fr 3em;gap:8px;align-items:center;font-size:14px}.bar i{height:14px;background:var(--red);display:block}
+button.nm{width:100%;padding:0;background:none;color:var(--red);text-align:left;font-size:15px;white-space:nowrap;text-decoration:underline;text-underline-offset:4px}td.eff{font-size:14px;font-weight:500;line-height:1.6;padding:4px 10px 10px;background:#f3e9dc}
+ol,ul{padding-left:1.3em;margin:0 0 10px}
+</style>
+<dialog id="dlg"></dialog>
+<script>
+/*ENGINE*/
+// 札の定義。cost=気力 / start=初期デッキ枚数 / price=市場での賽銭 / w=市場への出やすさ / pts=結んだときの点
+const also=n=>n?`。さらに${n}枚引く`:'';
+const CARDS={
+ dai:{n:'大吉',luck:1,pts:4,start:0,price:5,w:3,s:'3点',c:'#b92b1a'},
+ chu:{n:'中吉',luck:1,pts:2,start:0,price:3,w:3,s:'2点',c:'#b92b1a'},
+ sho:{n:'小吉',luck:1,pts:1,start:3,price:2,w:0,s:'1点',c:'#b92b1a'},
+ musu:{n:'結ぶ',cost:1,start:2,price:2,w:1,s:'得点',c:'#241512',t:()=>`吉札2枚を結んで点を得る${also(C.musuDraw)}。${C.daiKi?`大吉どうしなら気力も${C.daiKi}増える。`:''}または凶1枚を結んで除外する（0点、引かない）。`},
+ love:{n:'恋愛',cost:1,start:0,price:2,w:3,s:'相方',c:'#a3265f',t:'手札の吉札1枚を選び、同じ札を山札か捨て札から手札に加える。'},
+ lost:{n:'失せ物',cost:1,start:0,price:3,w:0,s:'回収',c:'#1d4a3a',t:'捨て札から1枚選び、手札に戻す。'},
+ study:{n:'学問',cost:1,start:0,price:3,w:3,s:'2枚引く',c:'#1d4a3a',t:()=>`山札から${C.studyDraw}枚引く。`},
+ money:{n:'金運',cost:1,start:0,price:3,w:2,s:'1点獲得',c:'#7a5200',t:'1点を得る。使ったらゲームから除外。'},
+ work:{n:'仕事',cost:0,start:0,price:5,w:1,s:'気力を得る',c:'#7a5200',t:()=>`気力を${C.workKi}増やす${also(C.workDraw)}。`},
+ wish:{n:'願望',cost:0,start:0,price:6,w:0,s:'気力回復',c:'#7a5200',t:()=>`気力を${C.wishKi}回復する。`},
+ trade:{n:'商売',cost:0,start:0,price:3,w:3,s:'賽銭',c:'#7a5200',t:()=>`賽銭を${C.tradeCoin}得る${also(C.tradeDraw)}。`},
+ health:{n:'健康',cost:1,start:0,price:2,w:3,s:'除外',c:'#1d4a3a',t:()=>`手札1枚をゲームから除外する${also(C.healthDraw)}（デッキ圧縮）。`},
+ trip:{n:'旅立ち',cost:0,start:0,price:1,w:3,s:'入替',c:'#1d4a3a',t:()=>`手札1枚を捨てて、${C.tripDraw}枚引く。`},
+ fight:{n:'争い事',cost:1,start:0,price:3,w:2,s:'妨害',c:'#4a2a6b',t:()=>`相手の捨て札に${nm(C.send)}を${C.fightKyo}枚加える。`},
+ wait:{n:'待ち人',cost:1,start:0,price:3,w:0,s:'足止め',c:'#4a2a6b',t:'相手は次の番、引く枚数が1枚減る。'},
+ kyo:{n:'凶',start:3,w:0,s:'使えない',c:'#5b5350',t:'使えない札。「結ぶ」か「健康」で除外できる。'},
+ bad:{n:'大凶',start:0,w:0,s:'失点',c:'#16100e',t:()=>`使えない札。番の終わりに手札にあると、1枚につき相手に${C.badPts}点入る${C.badGo==='out'?'（そのあと除外）':''}。「結ぶ」か「健康」で除外できる。`}};
+const IDS=Object.keys(CARDS);
+const defaults=()=>({goal:10,hand:6,energy:3,income:3,slots:6,lot:2,bonus:2,studyDraw:3,workKi:1,workDraw:1,wishKi:2,tradeCoin:3,tradeDraw:0,sale:0,fightKyo:1,badPts:2,send:'bad',badGo:'stay',last:'round',cpu:'normal',healthDraw:1,tripDraw:2,musuDraw:1,daiKi:2,way:'both',pair:'same',tie:'keep',mode:'cpu',cards:Object.fromEntries(IDS.map(i=>[i,{pts:CARDS[i].pts,cost:CARDS[i].cost,start:CARDS[i].start,price:CARDS[i].price,w:CARDS[i].w}]))});
+let C=defaults();
+const cost=i=>C.cards[i].cost??99,pts=i=>C.cards[i].pts||0,luck=i=>!!CARDS[i].luck,ill=i=>i==='kyo'||i==='bad',nm=i=>CARDS[i].n;
+const uniq=a=>IDS.filter(i=>a.includes(i)),count=(a,i)=>a.filter(x=>x===i).length;
+const shuffle=a=>{for(let i=a.length-1;i>0;i--){const j=Math.random()*(i+1)|0;[a[i],a[j]]=[a[j],a[i]]}return a};
+const take=(a,i)=>{const k=a.indexOf(i);if(k<0)return false;a.splice(k,1);return true};
+const deckOf=p=>[...p.draw,...p.hand,...p.disc];
+function draw(p,n){let k=0;while(n-->0){if(!p.draw.length){if(!p.disc.length)break;p.draw=shuffle(p.disc);p.disc=[]}p.hand.push(p.draw.pop());k++}return k}
+function newGame(){
+ const mk=()=>({draw:shuffle(IDS.flatMap(i=>Array(C.cards[i].start).fill(i))),hand:[],disc:[],out:[],pts:0,energy:0,less:0,coin:0,got:[]});
+ const s={pl:[mk(),mk()],cur:0,turn:1,over:null,market:[],last:null,log:[]};for(let k=0;k<C.slots;k++)s.market.push(refill(s));begin(s);return s}
+function begin(s){const p=s.pl[s.cur];s.chain=0;s.buys=0;p.left=[];p.energy=C.energy;p.coin+=C.income;draw(p,Math.max(1,C.hand-p.less+(s.turn===2?C.bonus:0)));p.less=0}
+// 市場の補充。凶は同時に1枚まで
+function refill(s){const pool=IDS.filter(i=>C.cards[i].w>0&&!(ill(i)&&s.market.some(ill)));if(!pool.length)return null;
+ let r=Math.random()*pool.reduce((n,i)=>n+C.cards[i].w,0),k=0;while(k<pool.length-1&&(r-=C.cards[pool[k]].w)>=0)k++;return pool[k]}
+const price=i=>C.cards[i].price;
+// まとめ買い割引。同じ番に買うたび、次の購入が sale ずつ安くなる（1より下には割り引かない）
+const off=(s,n)=>Math.max(Math.min(n,1),n-C.sale*(s.buys||0)),priceNow=(s,i)=>off(s,price(i)),lotNow=s=>off(s,C.lot);
+const canBuy=(s,k)=>s.over===null&&C.way!=='lot'&&s.market[k]&&!ill(s.market[k])&&s.pl[s.cur].coin>=priceNow(s,s.market[k]);
+const canLot=s=>s.over===null&&C.way!=='buy'&&s.pl[s.cur].coin>=lotNow(s)&&s.market.some(Boolean);
+function gain(s,k,t){const p=s.pl[s.cur],i=s.market[k];p.disc.push(i);p.got.push(i);s.slot=k;s.market[k]=null;s.market[k]=refill(s);s.buys=(s.buys||0)+1;note(s,i,t);return i}
+function buy(s,k){s.pl[s.cur].coin-=priceNow(s,s.market[k]);return gain(s,k,`指名購入で${nm(s.market[k])}を手に入れた`)}
+function lottery(s){const f=s.market.map((i,k)=>i?k:-1).filter(k=>k>=0),k=f[Math.random()*f.length|0];s.pl[s.cur].coin-=lotNow(s);return gain(s,k,`くじ引き購入で${nm(s.market[k])}を引いた`)}
+// その札を使うときの選択肢。空なら使えない
+function options(s,i){
+ const p=s.pl[s.cur],rest=[...p.hand];take(rest,i);
+ if(s.over!==null||luck(i)||ill(i)||cost(i)>p.energy)return[];
+ const L=uniq(rest).filter(luck);
+ if(i==='musu'){const o=L.filter(k=>count(rest,k)>1).map(k=>[k,k]);
+  if(C.pair==='any')L.forEach((a,x)=>L.slice(x+1).forEach(b=>o.push([a,b])));
+  o.sort((a,b)=>tieVal(b)-tieVal(a));for(const k of['bad','kyo'])if(rest.includes(k))o.push([k]);return o}
+ if(i==='love')return L.filter(k=>p.draw.includes(k)||p.disc.includes(k)).map(k=>[k]);
+ if(i==='lost')return uniq(p.disc).map(k=>[k]);
+ if(i==='health'||i==='trip')return uniq(rest).map(k=>[k]);
+ return[[]]}
+const tieVal=a=>ill(a[0])?0:Math.min(...a.map(pts));
+function play(s,i,a){
+ const p=s.pl[s.cur],q=s.pl[1-s.cur];take(p.hand,i);p.energy-=cost(i);s.chain=(s.chain||0)+1;let t='';
+ if(i==='musu'){const v=tieVal(a);a.forEach(k=>{take(p.hand,k);(ill(k)||C.tie==='out'?p.out:p.disc).push(k)});p.pts+=v;if(!ill(a[0])){draw(p,C.musuDraw);if(a.every(k=>k==='dai'))p.energy+=C.daiKi}t=ill(a[0])?`${nm(a[0])}を結んで厄落とし`:a.map(nm).join('と')+`を結んで${v}点`}
+ if(i==='love'){take(p.draw,a[0])?shuffle(p.draw):take(p.disc,a[0]);p.hand.push(a[0]);t=`もう1枚の${nm(a[0])}を手札に`}
+ if(i==='lost'){take(p.disc,a[0]);p.hand.push(a[0]);t=`捨て札から${nm(a[0])}を回収`}
+ if(i==='money'){p.pts++;t='1点獲得'}
+ if(i==='work'){p.energy+=C.workKi;const n=draw(p,C.workDraw);t=`気力を${C.workKi}増やした`+(n?`、${n}枚引いた`:'')}
+ if(i==='trade'){p.coin+=C.tradeCoin;const n=draw(p,C.tradeDraw);t=`賽銭を${C.tradeCoin}得た`+(n?`、${n}枚引いた`:'')}
+ if(i==='wish'){p.energy+=C.wishKi;t=`気力を${C.wishKi}回復`}
+ if(i==='health'){take(p.hand,a[0]);p.out.push(a[0]);const n=draw(p,C.healthDraw);t=`${nm(a[0])}を除外`+(n?`、${n}枚引いた`:'')}
+ if(i==='trip'){take(p.hand,a[0]);p.disc.push(a[0]);const n=draw(p,C.tripDraw);t=`${nm(a[0])}を捨てて${n}枚引いた`}
+ if(i==='fight'){q.disc.push(...Array(C.fightKyo).fill(C.send));t=`相手に${nm(C.send)}を${C.fightKyo}枚送った`}
+ if(i==='wait'){q.less++;t='相手の次の手札を1枚減らした'}
+ if(i==='study')t=draw(p,C.studyDraw)+'枚引いた';
+ (i==='money'?p.out:p.disc).push(i);note(s,i,t);
+ judge(s)}
+// 勝敗。last が off 以外なら、先攻が届いても後攻が最後の1番を行う。同点は cont=もう1巡 / on=後攻の勝ち / first=先攻の勝ち
+function judge(s,end){const[a,b]=s.pl.map(p=>p.pts),g=C.goal;if(s.over!==null)return;
+ // round: どちらが届いても、その巡を最後まで行ったあと、もう1巡。終わりに点の高い方が勝ち、同点ならさらに1巡
+ if(C.last==='round'){
+  if(!s.lastTurn&&Math.max(a,b)>=g){const who=a>=g?0:1;s.lastTurn=Math.ceil(s.turn/2)*2+2;s.event={k:'reach',who,pts:s.pl[who].pts,turn:s.turn};note(s,null,`${s.pl[who].pts}点に到達`,who)}
+  if(end&&s.lastTurn&&s.turn>=s.lastTurn){if(a!==b)s.over=a>b?0:1;else{s.lastTurn+=2;s.event={k:'tie',pts:a,turn:s.turn};note(s,null,`${a}点で同点。もう1番ずつ行う`)}}
+  return}
+ if(C.last==='off'){if(s.pl[s.cur].pts>=g)s.over=s.cur;else if(s.pl[1-s.cur].pts>=g)s.over=1-s.cur;return}
+ if(b>=g&&(b>a||b===a&&C.last==='on'))s.over=1;else if(a>=g&&s.cur===1&&end&&(a>b||C.last==='first'))s.over=0;
+ else if(end&&s.cur===1&&a>=g&&a===b)note(s,null,`${a}点で同点。もう1巡続ける`)}
+function note(s,i,t,who=s.cur){s.last={who,i,t,turn:s.turn};s.log.push(s.last);if(s.log.length>80)s.log.shift()}
+function endTurn(s){const p=s.pl[s.cur],q=s.pl[1-s.cur],b=count(p.hand,'bad');
+ if(b){q.pts+=b*C.badPts;note(s,'bad',`${b}枚残り、相手に${b*C.badPts}点`);if(C.badGo==='out')while(take(p.hand,'bad'))p.out.push('bad')}
+ judge(s,true);if(s.over!==null)return;p.left=[...p.hand];p.disc.push(...p.hand);p.hand=[];p.energy=0;s.cur=1-s.cur;s.turn++;begin(s)}
+// CPU（単純な優先順位で動く）
+function aiMove(s){const p=s.pl[s.cur],h=p.hand,has=i=>h.includes(i),op=i=>has(i)?options(s,i):[];
+ const best=op('musu')[0],v=best?tieVal(best):0;
+ if(v&&p.pts+v>=C.goal)return['musu',best];
+ const sick=has('bad');if(sick){if(op('trip').length)return['trip',['bad']];if(op('health').length)return['health',['bad']];if(op('musu').length&&v<=C.badPts)return['musu',['bad']]}
+ if(has('work'))return['work',[]];if(has('trade')&&cost('trade')<=p.energy-(v?cost('musu'):0))return['trade',[]];
+ if(has('wish')&&h.some(i=>i!=='wish'&&options(s,i).length||cost(i)<99&&cost(i)>p.energy))return['wish',[]];
+ if(op('money').length)return['money',[]];
+ const spare=p.energy-(has('musu')?cost('musu'):0);
+ if(has('musu')&&spare>=cost('love')){const o=op('love').filter(a=>count(h,a[0])===1).sort((a,b)=>pts(b[0])-pts(a[0]))[0];if(o&&pts(o[0])>v)return['love',o]}
+ if(spare>=cost('study')&&op('study').length&&!v)return['study',[]];
+ if(op('lost').length){const L=uniq(h).filter(luck).sort((a,b)=>pts(b)-pts(a));
+  const k=!has('musu')&&L.some(i=>count(h,i)>1)&&p.energy>=cost('lost')+cost('musu')?'musu':has('musu')&&spare>=cost('lost')?L.find(i=>count(h,i)===1&&pts(i)>v):null;
+  if(k&&p.disc.includes(k))return['lost',[k]]}
+ if(v)return['musu',best];
+ const junk=sick?'bad':has('kyo')?'kyo':has('sho')&&deckOf(p).some(i=>i==='dai'||i==='chu')?'sho':null;
+ if(junk&&op('health').length)return['health',[junk]];
+ if(op('trip').length){const j=has('kyo')?'kyo':uniq(h).filter(i=>luck(i)&&count(h,i)===1).sort((a,b)=>pts(a)-pts(b))[0];if(j)return['trip',[j]]}
+ for(const i of['study','fight','wait'])if(op(i).length)return[i,[]];
+ if(best)return['musu',best];return null}
+function aiShop(s){const p=s.pl[s.cur],d=deckOf(p),n=i=>count(d,i);
+ const f={dai:6+3*n('dai'),chu:4.5+2*n('chu'),sho:1.5,musu:n('musu')/d.length<.2?7:3,love:5-n('love'),lost:3.5-n('lost'),study:5.4-.5*n('study'),money:5.5,work:5.6-.4*n('work'),wish:5.2-.8*n('wish'),trade:4.9-1.1*n('trade'),health:5-1.5*n('health'),trip:4.4-n('trip'),fight:C.send==='bad'?5-.7*n('fight'):4-n('fight'),wait:3.4-n('wait'),kyo:-4,bad:-6};
+ const v=s.market.map(i=>i?f[i]:0),r=v.map((x,k)=>[x,k]).filter(([x,k])=>s.market[k]&&!ill(s.market[k])).sort((a,b)=>b[0]-a[0]),avg=v.reduce((a,b)=>a+b,0)/v.length;
+ const b=r.find(([x,k])=>canBuy(s,k));
+ if(b&&b[0]>=4.5)return['buy',b[1]];
+ if(C.way!=='lot'&&r[0]&&r[0][0]>=7&&p.coin+C.income>=price(s.market[r[0][1]]))return null;
+ if(canLot(s)&&avg>=3)return['lot'];
+ return b&&b[0]>=3.4?['buy',b[1]]:null}
+const shop=(s,a)=>a[0]==='buy'?buy(s,a[1]):lottery(s);
+// CPUの行動：['play',札,対象] / ['shop',買い方] / null=番を終える
+const turnAct=s=>{const m=aiMove(s);if(m)return['play',...m];const b=aiShop(s);return b?['shop',b]:null};
+const act=(s,a)=>a[0]==='play'?play(s,a[1],a[2]):shop(s,a[1]);
+function legal(s){const p=s.pl[s.cur],o=[];
+ for(const i of uniq(p.hand))for(const a of options(s,i))o.push(['play',i,a]);
+ const seen=[];s.market.forEach((i,k)=>{if(i&&!seen.includes(i)&&canBuy(s,k)){seen.push(i);o.push(['shop',['buy',k]])}});
+ if(canLot(s))o.push(['shop',['lot']]);return o}
+// よわい：気まぐれに使い、買い物も運まかせ
+function easyAct(s){const o=legal(s),pick=a=>a[Math.random()*a.length|0],r=Math.random(),plays=o.filter(a=>a[0]==='play'),buys=o.filter(a=>a[0]==='shop');
+ if(plays.length&&r<.93){const m=aiMove(s);return m&&Math.random()<.8?['play',...m]:pick(plays)}
+ return buys.length&&r<.75?pick(buys):null}
+// つよい：手ごとに、山札を切り直した仮の対戦を最後まで何度も行い、勝てる割合の高い手を選ぶ（山札の順番は見ない）
+const copy=s=>({...s,log:[],market:[...s.market],pl:s.pl.map(p=>({...p,draw:shuffle([...p.draw]),hand:[...p.hand],disc:[...p.disc],out:[...p.out],got:[],left:[]}))});
+function trial(s,a,me){const t=copy(s);if(a)act(t,a);else endTurn(t);const cap=s.turn+24;
+ while(t.over===null&&t.turn<cap){let k=0,m;while(k++<70&&t.over===null&&(m=turnAct(t)))act(t,m);if(t.over===null)endTurn(t)}
+ const d=t.pl[me].pts-t.pl[1-me].pts;return(t.over===null?.5:t.over===me?1:0)+Math.max(-10,Math.min(10,d))*.01}
+function hardAct(s,ms,rounds=1e9){const me=s.cur;let c=[...legal(s),null].map(a=>({a,v:0,n:0}));if(c.length===1)return null;
+ const end=Date.now()+ms;let r=0;
+ while(r<rounds&&Date.now()<end){for(const x of c){x.v+=trial(s,x.a,me);x.n++}r++;
+  if(r%8===0&&c.length>3)c=c.sort((x,y)=>y.v/y.n-x.v/x.n).slice(0,Math.ceil(c.length*.6))}
+ return c.sort((x,y)=>y.v/y.n-x.v/x.n)[0].a}
+const cpuAct=(s,lv,ms,rounds)=>lv==='easy'?easyAct(s):lv==='hard'?hardAct(s,ms,rounds):turnAct(s);
+function simulate(N){const r={first:0,turns:0,draws:0,n:N,min:999,max:0,c:Object.fromEntries(IDS.map(i=>[i,[0,0]]))};
+ for(let g=0;g<N;g++){const s=newGame();while(s.over===null&&s.turn<=120){let k=0,m;while(k++<60&&s.over===null&&(m=aiMove(s)))play(s,...m);if(s.over===null){k=0;while(k++<20&&(m=aiShop(s)))shop(s,m);endTurn(s)}}
+  if(s.over===null){r.draws++;continue}
+  const t=Math.ceil(s.turn/2);r.turns+=t;r.min=Math.min(r.min,t);r.max=Math.max(r.max,t);if(s.over===0)r.first++;
+  s.pl.forEach((p,x)=>uniq(p.got).forEach(i=>{r.c[i][0]++;if(s.over===x)r.c[i][1]++}))}
+ return r}
+/*END*/
+</script>
+<script>
+{
+const $=i=>document.getElementById(i),dlg=$('dlg');let S,sel=null,undo=[],run=0,shown=[0,0];
+const two=()=>C.mode==='two',me=()=>two()?S.cur:S.you||0,name=x=>two()?`プレイヤー${x+1}`:x===(S.you||0)?'あなた':'相手',myTurn=()=>two()||S.cur===me();
+const text=i=>luck(i)?`2枚そろえて「結ぶ」と${pts(i)}点。1枚だけでは使えない。`:typeof CARDS[i].t==='function'?CARDS[i].t():CARDS[i].t;
+const face=(i,tag='div',x='')=>`<${tag} class="card ${x}" style="--c:${CARDS[i].c}"><em>${luck(i)||ill(i)?'':cost(i)}</em><strong${nm(i).length<2?' class="h"':nm(i).length>2?' class="l"':''}>${nm(i)}</strong><span>${luck(i)?pts(i)+'点':CARDS[i].s}</span></${tag}>`;
+const need=i=>luck(i)||ill(i)?'':`<mark>気力 ${cost(i)}</mark>`;
+const list=a=>uniq(a).map(i=>`${nm(i)}×${count(a,i)}`).join('、')||'なし';
+const knot='<svg viewBox="0 0 34 58" aria-hidden="true"><path d="M13 14 5 50l9 4 5-38z" fill="#e9dccb"/><path d="M19 14l9 34-9 5-6-37z" fill="#fffdf8"/><path d="M8 5h18l2 15H6z" fill="#fffdf8"/><path d="M8 5h18l-20 15z" fill="#e9dccb"/></svg>',empty='<svg viewBox="0 0 34 58" aria-hidden="true"><circle cx="17" cy="13" r="6" fill="#b92b1a" stroke="#f0cf8a" stroke-width="2"/></svg>';
+// 初期値：この端末で登録した設定。なければ作成時の値
+let base=null;const setBase=c=>{base=structuredClone(c);try{localStorage.odb_omikujiBase=JSON.stringify(base)}catch{}};
+const hb=(k,t)=>`<button class="q" data-help="${k}" aria-label="${t}の説明">？</button>`;
+const save=()=>{try{localStorage.odb_omikuji2=JSON.stringify({C,S})}catch{}};
+function side(x){const p=S.pl[x];return`<div class="who"><span>${name(x)}${S.cur===x&&S.over===null?'の番':''}${x!==me()?`<small>デッキ${deckOf(p).length} <i class="fd">捨て札${p.disc.length}</i> 賽銭${p.coin}</small>`:''}</span>${x===me()?hb('point','得点'):''}<b>${p.pts} / ${C.goal}点</b></div><div class="rope">${Array.from({length:C.goal},(_,k)=>`<i class="${k<p.pts&&k>=shown[x]?'new':''}">${k<p.pts?knot:empty}</i>`).join('')}</div>`}
+function render(){
+ const m=me(),p=S.pl[m],q=S.pl[1-m],L=S.last,on=myTurn()&&S.over===null;
+ $('foe').innerHTML=side(1-m);$('mine').innerHTML=side(m);shown=S.pl.map(p=>p.pts);
+ $('market').innerHTML=`<div class="top"><div><h2>市場 ${hb('market','市場')}</h2>賽銭 <b>${p.coin}</b></div>${on&&C.sale&&S.buys?`<small class="deal">${S.buys}枚購入<br>次は${C.sale*S.buys}引き</small>`:''}<span></span>${C.way==='buy'?'':`<button id="bLot"${on&&canLot(S)?'':' disabled'}>くじ引き購入（${lotNow(S)}賽銭）</button>`}</div><div id="draws">${S.market.map((i,k)=>i?`<button data-slot="${k}" class="${on&&canBuy(S,k)?'':'no'}" style="--c:${CARDS[i].c}"><u>${luck(i)||ill(i)?'':`<b>${cost(i)}</b>`}</u><strong${nm(i).length<2?' class="h"':nm(i).length>2?' class="l"':''}>${nm(i)}</strong><span>${C.way==='lot'||ill(i)?'くじ引き':priceNow(S,i)<price(i)?`<s>${price(i)}</s> ${priceNow(S,i)}銭`:price(i)+'銭'}</span></button>`:'').join('')}</div>`;
+ $('stage').innerHTML=L?`<b>${name(L.who)}</b> ${!L.i||/^(くじ|指名購入|.番の)/.test(L.t)?'':nm(L.i)+'：'}${L.t}　<u>記録</u>${S.chain>1?`　この番${S.chain}枚目`:''}`:'先攻から始めます。';
+ $('piles').innerHTML=`<div class="ki">気力 ${Array.from({length:Math.min(3,Math.max(C.energy,p.energy))},(_,k)=>`<i class="${k<p.energy?'on':''}"></i>`).join('')}<span>${p.energy}</span>${hb('ki','気力と手札')}</div>`+[['draw','山札'],['disc','捨て札'],['out','除外']].map(([k,t])=>`<button data-pile="${k}">${t} ${p[k].length}</button>`).join('');
+ const qh=q.hand.length?q.hand:q.left||[],qOld=!q.hand.length;$('seen').className=qOld?'old':'';
+ $('seen').innerHTML=`<span>${qOld?'残した手札':'手札'}</span>`+(qh.map(i=>`<i style="--c:${CARDS[i].c}">${nm(i)}</i>`).join('')||'<span>なし</span>');
+ const old=!p.hand.length&&!on&&p.left?.length;
+ $('hand').className='cards'+((old?p.left:p.hand).length>6?' many':'')+(old?' old':'');$('hand').innerHTML=old?p.left.map(i=>face(i)).join(''):p.hand.map((i,k)=>face(i,'button',(k===sel?'sel ':'')+(on&&!options(S,i).length&&!luck(i)?'dim':''))).join('');
+ const i=sel===null?null:p.hand[sel];
+ const fin=!['off','round'].includes(C.last)&&S.pl[0].pts>=C.goal;
+ const lt=S.over===null&&S.lastTurn;$('final').hidden=!lt;if(lt)$('final').textContent=S.turn===lt?'この番で決着':`残り${lt-S.turn}番：${rest(S.turn).join(' → ')} → 決着`;
+ $('tip').innerHTML=S.over!==null?`${name(S.over)}の勝ち。`:!on?'相手の番です。'+(old?'くすんだ札は、あなたが残した手札です。':''):!i&&fin?(S.cur?`<b>最後の番です。</b>${{cont:`${S.pl[0].pts}点を超えれば勝ち、並べばもう1巡。`,on:`${S.pl[0].pts}点に並べば勝ち。`,first:`${S.pl[0].pts}点を超えれば勝ち。`}[C.last]}`:S.pl[0].pts===S.pl[1].pts?'<b>同点で延長中です。</b>この巡で点の高い方が勝ち。':`<b>${C.goal}点に届きました。</b>点を伸ばして番を終えると、後攻が最後の1番を行います。`):!i&&p.hand.includes('bad')?`<b>大凶が手札にあります。</b>残すと1枚につき相手に${C.badPts}点入ります。`:i?`${need(i)}<b>${nm(i)}</b> ${text(i)}`:options(S,'musu').some(a=>!ill(a[0]))&&p.hand.includes('musu')?'<b>結べる吉札がそろっています。</b>':'札をタップすると効果が出ます。もう一度タップで使います。';
+ $('bUse').disabled=!on||!i||!options(S,i).length;$('bEnd').disabled=!on;$('bUndo').disabled=!on||!undo.length;save()}
+// 札が捨て札へ飛ぶ演出。from=出発点の枠、x=受け取る人、n=枚数
+const box=e=>{const r=e?.getBoundingClientRect();return r&&r.width?r:null},slotBox=k=>box($('draws')?.querySelector(`[data-slot="${k}"]`));
+const discOf=x=>x===me()?$('piles').querySelector('[data-pile="disc"]'):$('foe').querySelector('.fd');
+function land(x,n){const d=discOf(x),r=box(d);if(!r)return;d.animate([{transform:'scale(1)'},{transform:'scale(1.3)'},{transform:'scale(1)'}],{duration:320});
+ const e=document.createElement('span');e.className='plus';e.textContent='+'+n;e.style.cssText=`left:${r.left+r.width/2}px;top:${x===me()?r.top-8:r.bottom+12}px`;document.body.append(e);
+ e.animate([{opacity:0,transform:'translate(-50%,10px)'},{opacity:1,transform:'translate(-50%,-6px)',offset:.25},{opacity:1,transform:'translate(-50%,-12px)',offset:.7},{opacity:0,transform:'translate(-50%,-22px)'}],{duration:1000}).onfinish=()=>e.remove()}
+function fly(i,from,x,n=1){const to=box(discOf(x));if(!n||!to)return;if(!from||matchMedia('(prefers-reduced-motion:reduce)').matches)return land(x,n);
+ const l=from.left+from.width/2,t=from.top+from.height/2,dx=to.left+to.width/2-l,dy=to.top+to.height/2-t,m=Math.min(n,5);
+ for(let k=0;k<m;k++){const w=document.createElement('div');w.innerHTML=face(i,'div','fly');const e=w.firstChild;e.style.left=l-26+'px';e.style.top=t-43+'px';e.setAttribute('aria-hidden','true');document.body.append(e);
+  e.animate([{transform:'scale(1)',opacity:1},{transform:`translate(${dx*.3}px,${dy*.3-24}px) scale(1.25) rotate(-6deg)`,opacity:1,offset:.4},{transform:`translate(${dx}px,${dy}px) scale(.3) rotate(10deg)`,opacity:.85}],{duration:700,delay:k*150,easing:'ease-in-out',fill:'both'}).onfinish=()=>{e.remove();if(k===m-1)land(x,n)}}}
+function open(h,lock,cls=''){dlg.className=cls;dlg.innerHTML=(lock?'':'<button class="x lite" data-x aria-label="閉じる"><svg viewBox="0 0 20 20" width="20" height="20" aria-hidden="true"><path d="M4 4l12 12M16 4 4 16" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"/></svg></button>')+h;dlg.dataset.lock=lock?1:'';if(!dlg.open)dlg.showModal();dlg.scrollTop=0}
+const shut=()=>dlg.open&&dlg.close();
+dlg.addEventListener('cancel',e=>{if(dlg.dataset.lock)e.preventDefault()});
+const optRow=(k,i,b,t)=>`<button data-k="${k}">${i?face(i):'<span></span>'}<span><b>${b}</b>${t}</span></button>`;
+function choose(title,rows,cb,foot=''){open(`<h2>${title}</h2><div class="opt">${rows}</div>${foot}`,!foot.includes('data-x'));dlg.querySelectorAll('[data-k]').forEach(b=>b.onclick=()=>{shut();cb(+b.dataset.k)})}
+const cancel='<div class="row"><button class="lite" data-x>やめる</button></div>',closeB='<div class="row"><button class="go" data-x>閉じる</button></div>';
+dlg.addEventListener('click',e=>{if(e.target.closest('[data-x]'))shut()});
+function use(){const i=S.pl[S.cur].hand[sel],o=i?options(S,i):[];if(!o.length||!myTurn())return;
+ const go=a=>{const p=S.pl[S.cur],d=p.draw.join();undo.push(JSON.stringify(S));const from=box($('hand').children[sel]);play(S,i,a);if(p.draw.join()!==d)undo=[];sel=null;render();if(i==='fight')fly(C.send,from,1-S.cur,C.fightKyo);if(S.over!==null)finish();else cheer()};
+ if(o.length===1&&(i==='musu'||!o[0].length))return go(o[0]);
+ choose({musu:'どれを結ぶ？',love:'どの札の相方を探す？',lost:'どれを手札に戻す？',health:'どれを除外する？',trip:'どれを捨てる？'}[i],o.map((a,k)=>optRow(k,a[0],a.map(nm).join('と'),i==='musu'?(ill(a[0])?'除外する（0点）':tieVal(a)+'点'):need(a[0])+text(a[0]))).join(''),k=>go(o[k]),cancel)}
+function slot(k){const i=S.market[k];if(!i)return;const ok=myTurn()&&canBuy(S,k);
+ open(`<h2>市場の札</h2><div class="opt"><button disabled style="opacity:1">${face(i)}<span><b>${need(i)}${nm(i)}</b>${text(i)}</span></button></div><p class="mini" style="margin-top:12px">${ill(i)?'指名購入はできません。くじ引き購入で当たるとデッキに入ります。':C.way==='lot'?'くじ引き購入で当たると手に入ります。':ok?'買った札は捨て札に入り、市場はすぐ補充されます。':`価格は${priceNow(S,i)}賽銭です。今は購入できません。`}</p><div class="row"><button class="lite" data-x>閉じる</button>${ok?`<button class="go" id="kBuy">指名購入（${priceNow(S,i)}賽銭）</button>`:''}</div>`);
+ if(ok)$('kBuy').onclick=()=>{undo=[];const from=slotBox(k);buy(S,k);shut();render();fly(i,from,S.cur)}}
+function shake(){if(!myTurn()||!canLot(S))return;undo=[];const i=lottery(S);render();
+ open(`<div class="box">${BOX}${face(i)}<p><b>${nm(i)}</b><br>${ill(i)?nm(i)+'がデッキに入りました。結べば厄落としできます。':'捨て札に加えました。'}</p></div>${closeB}`);
+ after(()=>fly(i,{left:innerWidth/2-26,top:innerHeight/2-43,width:52,height:86},S.cur))}
+// 目標点到達・同点延長の演出。閉じると続きへ進む
+const BELL='<svg class="bell" viewBox="0 0 92 104" aria-hidden="true"><path d="M42 0h8v26h-8z" fill="#fffdf8"/><path d="M42 6l8 5v5l-8-5zM42 16l8 5v5l-8-5z" fill="#b92b1a"/><circle cx="46" cy="62" r="38" fill="#f0cf8a"/><path d="M46 24a38 38 0 0 1 0 76 52 52 0 0 0 0-76z" fill="#c99c4b"/><path d="M9 58h74v9H9z" fill="#a87930"/><path d="M42 72h8v20h-8z" fill="#241512"/><circle cx="46" cy="74" r="8" fill="#241512"/></svg>';
+// ある番のあとに残っている番の順番
+const rest=t=>Array.from({length:S.lastTurn-t},(_,k)=>name((t+k)%2));
+const cheer=()=>new Promise(done=>{const e=S.event;if(!e||S.over!==null)return done();S.event=null;save();
+ const rain=RAIN(),r=e.k==='reach';
+ const order=rest(e.turn);
+ open(`${rain}${BELL}<h2>${r?`${name(e.who)}が到達！`:'同点！'}</h2><p class="big">${e.pts}<small>点</small></p><p class="cap">${S.turn===e.turn?'この番が終わったら':'このあと'}</p><div class="steps">${order.map(n=>`<span>${n.replace(/(\d)$/,'<br>$1')}</span>`).join('<b>→</b>')}<b>→</b><span class="now">決着</span></div><p>${r?`残り${order.length}番で終わりです。最後に点の高い方が勝ち。まだ逆転できます。`:'決着がつかなかったので、もう1番ずつ行います。'}</p><div class="row"><button class="go" data-x>続ける</button></div>`,0,'fest');
+ const end=()=>{if(dlg.open)return;dlg.removeEventListener('close',end);done()};dlg.addEventListener('close',end)});
+function next(){sel=null;if(S.over!==null){render();return finish()}
+ if(two()&&S.turn>1){render();$('hand').innerHTML='';open(`<h2>${name(S.cur)}の番</h2><p>端末を渡してください。</p><div class="row"><button class="go" data-x>手札を見る</button></div>`,1);dlg.addEventListener('close',render,{once:true});return}
+ render();if(!myTurn())cpu()}
+async function cpu(){const id=++run,wait=ms=>new Promise(r=>setTimeout(r,ms));let k=0,m;await wait(600);
+ while(run===id&&S.over===null&&k++<80&&(m=cpuAct(S,C.cpu,160))){const x=S.cur,from=m[1]==='fight'?box($('seen').querySelector('i')):null;act(S,m);render();if(m[0]==='shop')fly(S.last.i,slotBox(S.slot),x);else if(m[1]==='fight')fly(C.send,from||box($('seen')),1-x,C.fightKyo);if(S.event){await wait(500);await cheer();if(run!==id)return}await wait(m[0]==='shop'||m[1]==='fight'?1100:Math.max(300,1000-60*k))}
+ if(run!==id)return;if(S.over!==null)return finish();
+ if(run!==id)return;endTurn(S);undo=[];if(S.over!==null){render();return finish()}render();await cheer()}
+// ダイアログが閉じたら続きへ
+const after=cb=>{const f=()=>{if(dlg.open)return;dlg.removeEventListener('close',f);cb()};dlg.addEventListener('close',f)};
+const RAIN=()=>'<div class="rain" aria-hidden="true">'+Array.from({length:16},(_,k)=>`<i style="left:${(k*6.3+2)%100}%;animation-delay:${-(k*7%13)/5}s"></i>`).join('')+'</div>';
+function finish(){const w=S.over,d=S.pl[w].pts-S.pl[1-w].pts,win=two()||w===me(),luckNo=win?(d>=5?'dai':'chu'):d>=5?'kyo':'sho';
+ open(`${win?RAIN():''}<h2>${name(w)}の勝ち${win?'！':''}</h2>${face(luckNo,'div','lot')}<p>${two()?'勝った人の':'あなたの'}運勢は「${nm(luckNo)}」。${{dai:'文句なしの大勝です。',chu:'よい勝負でした。',sho:'あと一歩でした。',kyo:'結んで厄落とししましょう。'}[luckNo]}</p><div class="vs">${[0,1].map(x=>`<span>${name(x)}<b>${S.pl[x].pts}</b></span>`).join('')}</div><details><summary>最終デッキを見る（${Math.ceil(S.turn/2)}巡）</summary>${[0,1].map(x=>`<p class="mini"><b>${name(x)}</b><br>${list(deckOf(S.pl[x]))}</p>`).join('')}</details><div class="row"><button class="lite" id="fMenu">メニュー</button><button class="go" id="fNew">もう一度</button></div>`,0,'fest');
+ $('fNew').onclick=fresh;$('fMenu').onclick=title}
+const BOX='<svg viewBox="0 0 90 130" aria-hidden="true"><path d="M42 2h6v30h-6z" fill="#f0cf8a"/><path d="M42 2h6v8h-6z" fill="#b92b1a"/><path d="M20 28 45 20l25 8v88l-25 12-25-12z" fill="#7a4a24"/><path d="M45 36l25-8v88l-25 12z" fill="#5e3a1f"/><path d="M20 28l25-8 25 8-25 8z" fill="#a06a38"/><path d="M26 50l13 5v44l-13-6z" fill="#fffdf8"/></svg>';
+function fresh(){run++;shut();undo=[];sel=null;shown=[0,0];S=newGame();S.you=two()?0:Math.random()*2|0;$('title').hidden=true;render();
+ const start=()=>{if(two())return next();const f=S.you===0;
+  open(`<div class="box">${BOX}<p><b style="font-size:26px">あなたは${f?'先攻':'後攻'}</b><br>${f?'あなたの番から始めます。':`相手の番から始めます。${C.bonus?`最初の番だけ${C.bonus}枚多く引けます。`:''}`}</p></div><div class="row"><button class="go" data-x>始める</button></div>`);after(next)};
+ let seen=1;try{seen=localStorage.odb_omikujiGuide;localStorage.odb_omikujiGuide=1}catch{}
+ if(seen)start();else{rules('対戦へ進む');after(start)}}
+const live=()=>S&&S.over===null&&(S.turn>1||S.chain>0||S.buys>0);
+const lvShow=()=>$('tLv').querySelectorAll('button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.lv===C.cpu));
+function title(){lvShow();run++;shut();sel=null;$('tCont').hidden=!live();$('title').hidden=false}
+function resume(){$('title').hidden=true;render();cheer().then(next)}
+// 進行中の対戦があるときだけ確かめてから新しく始める
+function begins(mode){const go=()=>{C.mode=mode;fresh()};if(!live())return go();
+ open('<h2>新しく始める？</h2><p>途中の対戦は消えます。</p><div class="row"><button class="lite" data-x>やめる</button><button class="go" id="nGo">新しく始める</button></div>');$('nGo').onclick=go}
+const NUM=[['goal','勝利に必要な点',1,20],['hand','毎番引く枚数',1,10],['energy','毎番の気力',1,10],['income','毎番の賽銭',0,20],['slots','市場に並ぶ枚数',1,8],['lot','くじ引き購入の賽銭',1,20],['sale','まとめ買い割引（1枚ごと）',0,5],['bonus','後攻の最初の追加枚数',0,5],['musuDraw','結ぶで引く枚数',0,5],['daiKi','大吉を結んだとき増える気力',0,5],['studyDraw','学問で引く枚数',0,6],['workKi','仕事で増える気力',0,5],['workDraw','仕事で引く枚数',0,5],['wishKi','願望で回復する気力',0,6],['tradeCoin','商売で得る賽銭',0,10],['tradeDraw','商売で引く枚数',0,5],['healthDraw','健康で引く枚数',0,5],['tripDraw','旅立ちで引く枚数',0,6],['fightKyo','争い事で送る枚数',0,10],['badPts','大凶1枚で相手に入る点',0,10]];
+const SEL=[['way','札の手に入れ方',[['both','指名購入とくじ引き購入の両方'],['buy','指名購入だけ'],['lot','くじ引き購入だけ']]],['pair','結べる組み合わせ',[['same','同じ吉札2枚だけ'],['any','違う吉札でもよい（低い方の点）']]],['tie','結んだ吉札の行き先',[['keep','捨て札へ戻り、また使える'],['out','ゲームから除外']]],['last','目標点に届いたとき',[['round','後攻の番まで終え、もう1番ずつ'],['off','すぐに勝ち'],['cont','先攻なら後攻が最後の1番、同点ならもう1巡'],['on','先攻なら後攻が最後の1番、同点は後攻の勝ち'],['first','先攻なら後攻が最後の1番、同点は先攻の勝ち']]],['send','争い事で送る札',[['kyo','凶（使えないだけ）'],['bad','大凶（手札に残ると失点）']]],['badGo','失点したあとの大凶',[['stay','捨て札に戻り、また失点する'],['out','ゲームから除外']]],['mode','対戦相手',[['cpu','CPU'],['two','2人で1台を交代']]]];
+function settings(){
+ const inp=(id,v,a,b)=>`<input id="${id}" type="number" inputmode="numeric" min="${a}" max="${b}" value="${v}"`;
+ open(`<h2>ルールの調整</h2><div class="set">${NUM.map(([k,t,a,b])=>`<label for="s-${k}">${t}</label>${inp('s-'+k,C[k],a,b)}>`).join('')}${SEL.map(([k,t,o])=>`<label for="s-${k}">${t}</label><select id="s-${k}">${o.map(([v,n])=>`<option value="${v}"${C[k]===v?' selected':''}>${n}</option>`).join('')}</select>`).join('')}</div>
+ 
+ <h3>札ごとの設定</h3><p class="mini">「価格」は指名購入の賽銭。「出やすさ」は市場に並ぶ割合で、0なら並びません。初期値では小吉・失せ物・願望・待ち人・凶を0にしています。</p><p class="mini">札の名前をタップすると効果が出ます。</p><button class="lite" id="sEff" style="margin-bottom:8px">すべての効果を表示</button><table><thead><tr><th>札</th><th>気力か点</th><th>初期</th><th>価格</th><th>出やすさ</th></tr></thead><tbody>${IDS.map(i=>{const c=C.cards[i],f=luck(i)?'pts':'cost';return i==='bad'?'':`<tr><td><button class="nm" data-eff="${i}" aria-expanded="false">${nm(i)}</button></td><td>${ill(i)?'':inp(`c-${i}-${f}`,c[f],0,9)+` aria-label="${nm(i)}の${luck(i)?'点':'気力'}">`}</td><td>${inp(`c-${i}-start`,c.start,0,20)} aria-label="${nm(i)}の初期枚数"></td><td>${ill(i)?'':inp(`c-${i}-price`,c.price,0,20)+` aria-label="${nm(i)}の価格">`}</td><td>${inp(`c-${i}-w`,c.w,0,20)} aria-label="${nm(i)}の出やすさ"></td></tr>`}).join('')}</tbody></table>
+ <h3>自動対戦</h3><p class="mini">上の数値のまま、CPU同士を500戦させて長さと偏りを見ます。</p><button id="sSim">500戦ためす</button><div id="simOut" aria-live="polite"></div>
+ <div class="row"><button class="lite" id="sDef">初期値に戻す</button><button class="lite" id="sBase">これを初期値にする</button><button class="lite" id="sCopy">設定をコピー</button><button class="go" id="sGo">この設定で始める</button></div>`);
+ const read=()=>{const c=structuredClone(C),n=(id,old)=>{const e=$(id);return e.value===''||!isFinite(e.value)?old:Math.min(+e.max,Math.max(+e.min,Math.round(+e.value)))};
+  NUM.forEach(([k])=>c[k]=n('s-'+k,c[k]));SEL.forEach(([k])=>c[k]=$('s-'+k).value);IDS.forEach(i=>['pts','cost','start','price','w'].forEach(f=>{if($(`c-${i}-${f}`))c.cards[i][f]=n(`c-${i}-${f}`,c.cards[i][f])}));return c};
+ const eff=(b,on)=>{const tr=b.closest('tr'),was=b.getAttribute('aria-expanded')==='true';if(was)tr.nextElementSibling.remove();b.setAttribute('aria-expanded',on);if(!on)return;const old=C;C=read();tr.insertAdjacentHTML('afterend',`<tr><td class="eff" colspan="5">${need(b.dataset.eff)}${text(b.dataset.eff)}</td></tr>`);C=old};
+ const effs=()=>[...dlg.querySelectorAll('[data-eff]')],isOn=b=>b.getAttribute('aria-expanded')==='true',lab=()=>$('sEff').textContent=effs().every(isOn)?'効果をすべて隠す':'すべての効果を表示';
+ effs().forEach(b=>b.onclick=()=>{eff(b,!isOn(b));lab()});
+ $('sEff').onclick=()=>{const on=!effs().every(isOn);effs().forEach(b=>eff(b,on));lab()};
+ // 数値を変えたら、開いている説明も今の値に合わせる
+ dlg.querySelectorAll('input,select').forEach(e=>e.onchange=()=>effs().filter(isOn).forEach(b=>eff(b,true)));
+ $('sGo').onclick=()=>{const c=read();if(!IDS.some(i=>c.cards[i].start)){$('simOut').textContent='初期デッキが0枚です。1枚以上にしてください。';$('simOut').scrollIntoView();return}C=c;fresh()};
+ const fill=c=>{const old=C;C=structuredClone(c);settings();C=old};$('sDef').onclick=()=>fill(base);
+ $('sBase').onclick=()=>{setBase(read());$('sBase').textContent='初期値にしました'};
+ $('sCopy').onclick=async()=>{const c=read(),t=[...NUM.map(([k,l])=>`${l}：${c[k]}`),...SEL.map(([k,l,o])=>`${l}：${o.find(x=>x[0]===c[k])[1]}`),...IDS.map(i=>`${nm(i)}：${luck(i)?`${c.cards[i].pts}点`:ill(i)?'':`気力${c.cards[i].cost}`} 初期${c.cards[i].start}${ill(i)?'':` 価格${c.cards[i].price}`} 出やすさ${c.cards[i].w}`)].join('\n');try{await navigator.clipboard.writeText(t);$('sCopy').textContent='コピーしました'}catch{$('sCopy').textContent='コピーできません'}};
+ $('sSim').onclick=()=>{const old=C;C=read();const r=simulate(500);C=old;const w=r.n-r.draws,rows=IDS.filter(i=>r.c[i][0]>=20).map(i=>[i,Math.round(100*r.c[i][1]/r.c[i][0])]).sort((a,b)=>b[1]-a[1]);
+  $('simOut').innerHTML=w?`<p style="margin-top:10px">平均<b>${(r.turns/w).toFixed(1)}巡</b>（${r.min}〜${r.max}巡）、先攻の勝率<b>${Math.round(100*r.first/w)}%</b>${r.draws?`、決着せず${r.draws}戦`:''}</p><p class="mini">市場で手に入れた側の勝率</p>${rows.map(([i,v])=>`<div class="bar"><span>${nm(i)}</span><i style="width:${v}%"></i><b>${v}%</b></div>`).join('')}<p class="mini">単純なCPUの結果なので、目安として見てください。</p>`:'<p>60巡以内に1戦も決着しませんでした。</p>'}}
+const ROUND=()=>`どちらかが${C.goal}点に届いたら、後攻の番まで終えたあと、先攻と後攻がもう1番ずつ行う。最後に点の高い方が勝ち。同点なら、もう1番ずつ続ける。`;
+function rules(btn){const fc=(...a)=>a.map(i=>face(i)).join('');
+ open(`<h2>遊び方</h2><ul class="how"><li><span class="pic">${fc('dai','dai','musu')}</span><span><b>そろえて結ぶ</b>${C.pair==='same'?'同じ吉札2枚':'吉札2枚'}と「結ぶ」で点になる。大吉は${pts('dai')}点、中吉は${pts('chu')}点、小吉は${pts('sho')}点。</span></li><li><span class="pic"><span class="ball">${'<i></i>'.repeat(Math.min(3,C.energy))}</span></span><span><b>気力を払って札を使う</b>毎番${C.hand}枚引き、気力は${C.energy}。札の丸い数字が必要な気力。</span></li><li><span class="pic">${fc('study','trade','love')}</span><span><b>市場でデッキを育てる</b>賽銭は毎番${C.income}増える。${{both:`欲しい札を指名購入するか、${C.lot}賽銭のくじ引き購入で運だめし。`,buy:'欲しい札を指名購入する。',lot:`${C.lot}賽銭のくじ引き購入で手に入れる。`}[C.way]}</span></li><li><span class="pic"><span class="pt">${C.goal}点</span></span><span><b>${C.goal}点に届いたら決着へ</b>${C.last==='round'?'どちらかが届いたら、後攻の番まで終え、もう1番ずつ。最後に点の高い方が勝ち。':`先に${C.goal}点を目指す。`}</span></li></ul>${btn?`<div class="row"><button class="go" data-x>${btn}</button></div>`:''}<details><summary>細かいルールと札の一覧</summary><p>${C.last==='round'?ROUND():`先に${C.goal}点を取った方の勝ち。`}${!['off','round'].includes(C.last)?`先攻が${C.goal}点に届いても、後攻が最後の1番を行い、点の高い方が勝ち。同点${{cont:'ならもう1巡続ける',on:'は後攻の勝ち',first:'は先攻の勝ち'}[C.last]}。`:''}</p><ol><li>番の初めに${C.hand}枚引き、気力が${C.energy}になる。</li><li>気力を払って札を好きなだけ使う。数字が必要な気力。</li><li>${C.pair==='same'?'同じ吉札2枚':'吉札2枚'}と「結ぶ」がそろえば点になる。</li><li>賽銭は毎番${C.income}増え、持ち越せる。${C.way==='lot'?'':'指名購入なら、市場から好きな札を表示の賽銭で買える。'}${C.way==='buy'?'':`くじ引き購入なら、${C.lot}賽銭で市場の札のどれか1枚が当たる。`}${C.sale?`同じ番に買うたび、次の購入が${C.sale}賽銭ずつ安くなる（最低1賽銭）。`:''}</li><li>市場は2人で共有。札が減るとすぐ補充される。</li><li>手に入れた札は捨て札へ。番を終えると残りの手札も捨て札へ。</li><li>山札がなくなったら捨て札を切り直す。</li></ol><h3>札の一覧</h3>${IDS.filter(i=>C.cards[i].start||C.cards[i].w||i==='bad'&&C.send==='bad').map(i=>`<p class="mini">${need(i)}<b>${nm(i)}</b> ${text(i)}</p>`).join('')}</details>${btn?'':closeB}`)}
+const HELP={
+ point:()=>`<h2>得点の取り方</h2><p>${C.last==='round'?ROUND():`先に${C.goal}点で勝ち。`}${!['off','round'].includes(C.last)?`先攻が${C.goal}点に届いても、後攻が最後の1番を行い、点の高い方が勝ち。同点${{cont:'ならもう1巡続ける',on:'は後攻の勝ち',first:'は先攻の勝ち'}[C.last]}。`:''}${C.pair==='same'?'同じ吉札2枚':'吉札2枚'}と「結ぶ」を手札にそろえ、「結ぶ」を使うと点になります。</p><p>${['dai','chu','sho'].map(i=>`${nm(i)}2枚で${pts(i)}点`).join('、')}。</p><p>結んだ吉札は${C.tie==='out'?'ゲームから除外されます':'捨て札に戻り、また使えます'}。結び所の白いおみくじが今の得点です。</p>`,
+ market:()=>`<h2>市場と賽銭</h2><p>賽銭は毎番${C.income}増え、使わなければ持ち越せます。何回でも買えます。</p>${C.way==='lot'?'':'<p><b>指名購入</b>　欲しい札をタップし、表示の賽銭を払って買います。</p>'}${C.way==='buy'?'':`<p><b>くじ引き購入</b>　${C.lot}賽銭で、市場に並ぶ札のどれか1枚が当たります。どの札も同じ確率です。</p>`}${C.sale?`<p><b>まとめ買い割引</b>　同じ番に1枚買うたび、次の購入が${C.sale}賽銭ずつ安くなります（最低1賽銭）。指名もくじ引きも対象で、番が変わると元に戻ります。</p>`:''}<p>手に入れた札は捨て札に入り、山札を切り直した後に引けます。市場は2人で共有し、札が減るとすぐ補充されます。</p>`,
+ ki:()=>`<h2>気力と手札</h2><p>番の初めに${C.hand}枚引き、気力が${C.energy}になります。札の丸い数字が、使うのに必要な気力です。</p><p>札をタップすると効果が出て、もう一度タップすると使えます。くすんだ札は今は使えません。</p><p>番を終えると残りの手札は捨て札へ。気力は持ち越せません。山札が切れたら捨て札を切り直します。</p>`};
+document.addEventListener('click',e=>{const k=e.target.closest('[data-help]')?.dataset.help;if(k)open(HELP[k]()+closeB)});
+$('hand').onclick=e=>{const b=e.target.closest('button.card');if(!b)return;const k=[...$('hand').children].indexOf(b);if(k===sel&&!$('bUse').disabled)return use();sel=k===sel?null:k;render()};
+$('bUse').onclick=use;$('bUndo').onclick=()=>{S=JSON.parse(undo.pop());sel=null;render()};
+$('market').onclick=e=>{if(e.target.closest('#bLot'))return shake();const b=e.target.closest('[data-slot]');if(b)slot(+b.dataset.slot)};
+$('bEnd').onclick=()=>{endTurn(S);undo=[];if(!two())render();else $('hand').innerHTML='';cheer().then(next)};
+$('bRule').onclick=$('tRule').onclick=()=>rules();$('bSet').onclick=settings;$('bMenu').onclick=title;
+$('tLv').onclick=e=>{const l=e.target.closest('[data-lv]')?.dataset.lv;if(l){C.cpu=l;lvShow();save()}};
+$('tCont').onclick=resume;$('tCpu').onclick=()=>begins('cpu');$('tTwo').onclick=()=>begins('two');$('cord').innerHTML=knot.repeat(7);
+$('piles').onclick=e=>{const k=e.target.closest('[data-pile]')?.dataset.pile;if(!k)return;const a=S.pl[me()][k];open(`<h2>${{draw:'山札',disc:'捨て札',out:'除外'}[k]} ${a.length}枚</h2>${k==='draw'?'<p class="mini">並び順は伏せています。</p>':''}<div class="cards">${uniq(a).flatMap(i=>Array(count(a,i)).fill(face(i))).join('')||'<p>なし</p>'}</div>${closeB}`)};
+$('seen').onclick=()=>{const q=S.pl[1-me()],a=q.hand.length?q.hand:q.left||[];open(`<h2>${name(1-me())}の${q.hand.length?'手札':'残した手札'}</h2>${q.hand.length?'':'<p class="mini">前の番に使わなかった札です。次に引くまで表示します。すでに捨て札に入っています。</p>'}${uniq(a).map(i=>`<p class="mini">${need(i)}<b>${nm(i)}${count(a,i)>1?'×'+count(a,i):''}</b> ${text(i)}</p>`).join('')||'<p>なし</p>'}${closeB}`)};
+$('stage').onclick=()=>open(`<h2>記録</h2>${[...S.log].reverse().map(l=>`<p class="mini"><b>${Math.ceil(l.turn/2)}巡目 ${name(l.who)}</b> ${!l.i||/^(くじ|指名購入|.番の)/.test(l.t)?'':nm(l.i)+'：'}${l.t}</p>`).join('')||'<p>まだありません。</p>'}${closeB}`);
+function boot(d){let o=d?.S?d:null;if(!o)try{o=JSON.parse(localStorage.odb_omikuji2)}catch{}
+ const good=c=>c?.goal&&IDS.every(i=>c.cards?.[i]);
+ try{base=JSON.parse(localStorage.odb_omikujiBase)}catch{}
+ // あとから増えた札や項目を、保存済みの設定に足す
+ const up=c=>c?.cards&&c.goal?{...defaults(),...c,cards:{...defaults().cards,...c.cards}}:c;if(o)o.C=up(o.C);base=up(base);
+ // 初期値を更新した版。一度だけ新しい初期値にそろえる（同じ設定で遊んでいる対戦は残す）
+ const V='8',flat=c=>JSON.stringify([...NUM,...SEL].map(([k])=>k==='mode'?0:c[k]).concat(IDS.map(i=>['pts','cost','start','price','w'].map(f=>c.cards[i][f]??0))));
+ try{const v=localStorage.odb_omikujiV;localStorage.odb_omikujiV=V;
+  if(v!==V){base=null;if(good(o?.C))o.C.last='round';if(!good(o?.C)||flat(o.C)!==flat(defaults()))o=null;setBase(defaults())}}catch{}
+ if(!good(base))setBase(good(o?.C)?o.C:defaults()); // 初回は、いま使っている設定を初期値として引き継ぐ
+ try{if(o?.S?.market&&IDS.every(i=>o.C.cards[i])){C=o.C;S=o.S;shown=S.pl.map(p=>p.pts);return title()}}catch{}C=structuredClone(good(o?.C)?o.C:base);S=null;title()}
+boot();
+}
+</script></body></html>
