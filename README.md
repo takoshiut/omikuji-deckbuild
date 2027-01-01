@@ -5,7 +5,7 @@
 遊ぶ：https://takoshiut.github.io/omikuji-deckbuild/
 
 - `index.html` … ゲーム本体（これ1つで動きます）
-- `ogp.png` … SNSで共有したときの画像
+- `ogp-newyear.png` … SNSで共有したときの画像
 - `icon.png` … アイコン
 
 制作：たこたこ研究所
