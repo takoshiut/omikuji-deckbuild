@@ -427,7 +427,9 @@ const HELP={
 document.addEventListener('click',e=>{const k=e.target.closest('[data-help]')?.dataset.help;if(k)open(HELP[k]()+closeB)});
 $('hand').onclick=e=>{const b=e.target.closest('button.card');if(!b)return;const k=[...$('hand').children].indexOf(b);if(k===sel&&!$('bUse').disabled)return use();sel=k===sel?null:k;render()};
 $('bUse').onclick=use;$('bUndo').onclick=()=>{S=JSON.parse(undo.pop());sel=null;render()};
-$('market').onclick=e=>{if(e.target.closest('#bLot'))return shake();if(e.target.closest('#bSwap')){if(!myTurn()||!canSwap(S))return;undo=[];swapAll(S);render();return flip()}const b=e.target.closest('[data-slot]');if(b)slot(+b.dataset.slot)};
+$('market').onclick=e=>{if(e.target.closest('#bLot'))return shake();if(e.target.closest('#bSwap')){if(!myTurn()||!canSwap(S))return;const c=S.pl[S.cur].coin;
+ open(`<h2>市場を入替える？</h2><p>${C.swap}賽銭を払い、市場の${S.market.filter(Boolean).length}枚をすべて新しい札にします。あとから戻せません。</p><p>賽銭　<b>${c} → ${c-C.swap}</b></p><div class="row"><button class="lite" data-x>やめる</button><button class="go" id="wGo">入替える</button></div>`);
+ $('wGo').onclick=()=>{shut();undo=[];swapAll(S);render();flip()};return}const b=e.target.closest('[data-slot]');if(b)slot(+b.dataset.slot)};
 const done=keep=>{const x=S.cur,n=S.pl[x].hand.length-keep.length;endTurn(S,keep);undo=[];sel=null;if(!two()){render();if(n&&S.over===null)land(x,n)}else $('hand').innerHTML='';cheer().then(next)};
 // 残す札を選んでから番を終える
 $('bEnd').onclick=()=>{const a=S.pl[S.cur].hand,c=a.filter(i=>!ill(i)),b=count(a,'bad');if(!C.keep||!c.length)return done([]);
