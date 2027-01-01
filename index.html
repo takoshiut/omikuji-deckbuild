@@ -75,7 +75,7 @@ button.q{position:relative;flex:none;width:30px;height:30px;min-height:0;padding
 .card span{font-size:calc(13px/var(--tz,1));font-weight:700;white-space:nowrap}
 .card.sel{transform:translateY(-10px);box-shadow:0 0 0 3px var(--straw),0 12px 0 #0003}
 .card.dim{background:#e6d6cb}
-#seen{width:100%;min-height:30px;padding:0;background:none;display:flex;flex-wrap:wrap;gap:4px;align-items:center;font-size:calc(14px/var(--tz,1));font-weight:500;text-align:left}#seen i{font-style:normal;font-weight:700;padding:2px 7px;border-radius:2px;background:var(--paper);color:var(--c);white-space:nowrap}
+#seen{width:100%;min-height:30px;padding:0;background:none;display:flex;flex-wrap:wrap;gap:4px;align-items:center;font-size:calc(14px/var(--tz,1));font-weight:500;text-align:left}#seen b{margin-right:4px;color:var(--straw);font-size:calc(15px/var(--tz,1))}#seen i{font-style:normal;font-weight:700;padding:2px 7px;border-radius:2px;background:var(--paper);color:var(--c);white-space:nowrap}
 
 #final{margin:0 -16px;padding:8px 16px;background:var(--straw);color:var(--ink);font-weight:700;text-align:center}#final[hidden]{display:none}
 #act{flex:none;background:var(--paper);color:var(--ink);padding:8px max(16px,calc(50vw - 344px)) max(8px,env(safe-area-inset-bottom,0px))}
@@ -149,7 +149,7 @@ const CARDS={
  love:{n:'恋愛',cost:1,start:0,price:2,w:3,s:'相方',c:'#a3265f',t:'手札の吉札1枚を選び、同じ札を山札か捨て札から手札に加える。'},
  study:{n:'学問',cost:1,start:0,price:3,w:3,s:'引く',c:'#1d4a3a',t:()=>`山札から${C.studyDraw}枚引く。`},
  money:{n:'金運',cost:1,start:0,price:3,w:2,s:'1点獲得',c:'#7a5200',t:'1点を得る。使ったらゲームから除外。'},
- work:{n:'仕事',cost:0,start:0,price:5,w:1,s:'気力を得る',c:'#7a5200',t:()=>`気力を${C.workKi}増やす${also(C.workDraw)}。`},
+ work:{n:'仕事',cost:0,start:0,price:5,w:1,s:'気力+',c:'#7a5200',t:()=>`気力を${C.workKi}増やす${also(C.workDraw)}。`},
  trade:{n:'商売',cost:0,start:0,price:3,w:3,s:'賽銭',c:'#7a5200',t:()=>`賽銭を${C.tradeCoin}得る${also(C.tradeDraw)}。`},
  health:{n:'健康',cost:1,start:0,price:2,w:3,s:'除外',c:'#1d4a3a',t:()=>`手札1枚をゲームから除外する${also(C.healthDraw)}。`},
  trip:{n:'旅立ち',cost:0,start:0,price:1,w:3,s:'入替',c:'#1d4a3a',t:()=>`手札1枚を捨てて、${C.tripDraw}枚引く。`},
@@ -165,7 +165,7 @@ const cost=i=>C.cards[i].cost??99,pts=i=>C.cards[i].pts||0,luck=i=>!!CARDS[i].lu
 const uniq=a=>IDS.filter(i=>a.includes(i)),count=(a,i)=>a.filter(x=>x===i).length;
 const shuffle=a=>{for(let i=a.length-1;i>0;i--){const j=Math.random()*(i+1)|0;[a[i],a[j]]=[a[j],a[i]]}return a};
 const take=(a,i)=>{const k=a.indexOf(i);if(k<0)return false;a.splice(k,1);return true};
-const deckOf=p=>[...p.draw,...p.hand,...p.disc];
+const deckOf=p=>[...p.draw,...p.hand,...p.disc,...(p.aside||[])];
 function draw(p,n){let k=0;while(n-->0){if(!p.draw.length){if(!p.disc.length)break;p.draw=shuffle(p.disc);p.disc=[]}p.hand.push(p.draw.pop());k++}return k}
 function newGame(){
  const mk=()=>({draw:shuffle(IDS.flatMap(i=>Array(C.cards[i].start).fill(i))),hand:[],disc:[],out:[],pts:0,energy:0,coin:0,got:[]});
@@ -208,7 +208,8 @@ function play(s,i,a){
  if(i==='trip'){take(p.hand,a[0]);p.disc.push(a[0]);const n=draw(p,C.tripDraw);t=`${nm(a[0])}を捨てて${n}枚引いた`}
  if(i==='fight'){q.disc.push(...Array(C.fightKyo).fill(C.send));t=`相手に${nm(C.send)}を${C.fightKyo}枚送った`}
  if(i==='study')t=draw(p,C.studyDraw)+'枚引いた';
- (i==='money'?p.out:p.disc).push(i);note(s,i,t);
+ // 気力0の札は手番の終わりまで脇に置く。得点しないまま回り続けるのを防ぐ
+ (i==='money'?p.out:cost(i)===0?(p.aside||=[]):p.disc).push(i);note(s,i,t);
  judge(s)}
 // 勝敗。last が off 以外なら、先攻が届いても後攻が最後の1手番を行う。同点は cont=もう1ターン / on=後攻の勝ち / first=先攻の勝ち
 function judge(s,end){const[a,b]=s.pl.map(p=>p.pts),g=C.goal;if(s.over!==null)return;
@@ -228,7 +229,7 @@ function keepPick(p){if(!C.keep)return[];const h=p.hand,big=h.includes('dai')||h
 // keep=残す札（C.keep枚まで、凶と大凶は不可）。残りは捨て札へ
 function endTurn(s,keep=keepPick(s.pl[s.cur])){const p=s.pl[s.cur],q=s.pl[1-s.cur],b=count(p.hand,'bad');
  if(b){q.pts+=b*C.badPts;note(s,'bad',`${b}枚残り、相手に${b*C.badPts}点`);if(C.badGo==='out')while(take(p.hand,'bad'))p.out.push('bad')}
- judge(s,true);if(s.over!==null)return;keep=keep.filter(i=>!ill(i)).slice(0,C.keep).filter(i=>take(p.hand,i));p.disc.push(...p.hand);p.hand=keep;if(keep.length)note(s,null,`手札を${keep.length}枚残した`);p.energy=0;s.cur=1-s.cur;s.turn++;begin(s)}
+ judge(s,true);if(s.over!==null)return;keep=keep.filter(i=>!ill(i)).slice(0,C.keep).filter(i=>take(p.hand,i));p.disc.push(...p.hand,...(p.aside||[]));p.aside=[];p.hand=keep;if(keep.length)note(s,null,`手札を${keep.length}枚残した`);p.energy=0;s.cur=1-s.cur;s.turn++;begin(s)}
 // CPU（単純な優先順位で動く）
 function aiMove(s){const p=s.pl[s.cur],h=p.hand,has=i=>h.includes(i),op=i=>has(i)?options(s,i):[];
  const best=op('musu')[0],v=best?tieVal(best):0;
@@ -267,7 +268,7 @@ function easyAct(s){const o=legal(s),pick=a=>a[Math.random()*a.length|0],r=Math.
  if(plays.length&&r<.93){const m=aiMove(s);return m&&Math.random()<.8?['play',...m]:pick(plays)}
  return buys.length&&r<.75?pick(buys):null}
 // つよい：手ごとに、山札を切り直した仮の対戦を最後まで何度も行い、勝てる割合の高い手を選ぶ（山札の順番は見ない）
-const copy=s=>({...s,log:[],market:[...s.market],pl:s.pl.map(p=>({...p,draw:shuffle([...p.draw]),hand:[...p.hand],disc:[...p.disc],out:[...p.out],got:[]}))});
+const copy=s=>({...s,log:[],market:[...s.market],pl:s.pl.map(p=>({...p,draw:shuffle([...p.draw]),hand:[...p.hand],disc:[...p.disc],aside:[...(p.aside||[])],out:[...p.out],got:[]}))});
 function trial(s,a,me){const t=copy(s);if(a)act(t,a);else endTurn(t);const cap=s.turn+24;
  while(t.over===null&&t.turn<cap){let k=0,m;while(k++<70&&t.over===null&&(m=turnAct(t)))act(t,m);if(t.over===null)endTurn(t)}
  const d=t.pl[me].pts-t.pl[1-me].pts;return(t.over===null?.5:t.over===me?1:0)+Math.max(-10,Math.min(10,d))*.01}
@@ -276,7 +277,8 @@ function hardAct(s,ms,rounds=1e9){const me=s.cur;let c=[...legal(s),null].map(a=
  while(r<rounds&&Date.now()<end){for(const x of c){x.v+=trial(s,x.a,me);x.n++}r++;
   if(r%8===0&&c.length>3)c=c.sort((x,y)=>y.v/y.n-x.v/x.n).slice(0,Math.ceil(c.length*.6))}
  return c.sort((x,y)=>y.v/y.n-x.v/x.n)[0].a}
-const cpuAct=(s,lv,ms,rounds)=>lv==='easy'?easyAct(s):lv==='hard'?hardAct(s,ms,rounds):turnAct(s);
+const farAhead=s=>{const a=s.pl[s.cur].pts;return a>=C.goal&&a-s.pl[1-s.cur].pts>=10};
+const cpuAct=(s,lv,ms,rounds)=>farAhead(s)?null:lv==='easy'?easyAct(s):lv==='hard'?hardAct(s,ms,rounds):turnAct(s);
 function simulate(N){const r={first:0,turns:0,draws:0,n:N,min:999,max:0,c:Object.fromEntries(IDS.map(i=>[i,[0,0]]))};
  for(let g=0;g<N;g++){const s=newGame();while(s.over===null&&s.turn<=120){let k=0,m;while(k++<60&&s.over===null&&(m=aiMove(s)))play(s,...m);if(s.over===null){k=0;while(k++<20&&(m=aiShop(s)))shop(s,m);endTurn(s)}}
   if(s.over===null){r.draws++;continue}
@@ -289,7 +291,8 @@ function simulate(N){const r={first:0,turns:0,draws:0,n:N,min:999,max:0,c:Object
 {
 const $=i=>document.getElementById(i),dlg=$('dlg');let S,sel=null,undo=[],run=0,shown=[0,0];
 const two=()=>C.mode==='two',me=()=>two()?S.cur:S.you||0,name=x=>two()?`プレイヤー${x+1}`:x===(S.you||0)?'あなた':'相手',myTurn=()=>two()||S.cur===me();
-const text=i=>luck(i)?`2枚そろえて「結ぶ」と${pts(i)}点。1枚だけでは使えない。`:typeof CARDS[i].t==='function'?CARDS[i].t():CARDS[i].t;
+const text=i=>cost(i)===0?effect(i)+'使ったら、手番の終わりまで脇に置く。':effect(i);
+const effect=i=>luck(i)?`2枚そろえて「結ぶ」と${pts(i)}点。1枚だけでは使えない。`:typeof CARDS[i].t==='function'?CARDS[i].t():CARDS[i].t;
 const face=(i,tag='div',x='')=>`<${tag} class="card ${x}" style="--c:${CARDS[i].c}"><em>${luck(i)||ill(i)?'':cost(i)}</em><strong${nm(i).length<2?' class="h"':nm(i).length>2?' class="l"':''}>${nm(i)}</strong><span>${luck(i)?pts(i)+'点':CARDS[i].s}</span></${tag}>`;
 const need=i=>luck(i)||ill(i)?'':`<mark>気力 ${cost(i)}</mark>`;
 const list=a=>uniq(a).map(i=>`${nm(i)}×${count(a,i)}`).join('、')||'なし';
@@ -306,7 +309,7 @@ function render(){
  $('stage').innerHTML=L?`<b>${name(L.who)}</b> ${!L.i||/^(くじ|指名購入|.番の)/.test(L.t)?'':nm(L.i)+'：'}${L.t}　<u>記録</u>${S.chain>1?`　この手番${S.chain}枚目`:''}`:'先攻から始めます。';
  $('piles').innerHTML=`<div class="ki">気力 ${Array.from({length:Math.min(3,Math.max(C.energy,p.energy))},(_,k)=>`<i class="${k<p.energy?'on':''}"></i>`).join('')}<span>${p.energy}</span>${hb('ki','気力と手札')}</div>`+[['draw','山札'],['disc','捨て札'],['out','除外']].map(([k,t])=>`<button data-pile="${k}">${t} ${p[k].length}</button>`).join('');
  const qOn=S.cur!==m&&S.over===null;
- $('seen').innerHTML=`<span>${qOn||!C.keep?'手札':'残した札'}</span>`+(q.hand.map(i=>`<i style="--c:${CARDS[i].c}">${nm(i)}</i>`).join('')||'<span>なし</span>');
+ $('seen').innerHTML=(qOn?`<b>気力${q.energy}</b>`:`<span>${C.keep?'残した札':'手札'}</span>`)+(q.hand.map(i=>`<i style="--c:${CARDS[i].c}">${nm(i)}</i>`).join('')||`<span>${qOn?'手札なし':'なし'}</span>`);
  const mine=myTurn()&&S.over===null;
  $('hand').className='cards'+(p.hand.length>6?' many':'');$('hand').innerHTML=p.hand.map((i,k)=>mine?face(i,'button',(k===sel?'sel ':'')+(!options(S,i).length&&!luck(i)?'dim':'')):face(i)).join('');
  const i=sel===null?null:p.hand[sel];
@@ -409,7 +412,7 @@ function settings(){
   $('simOut').innerHTML=w?`<p style="margin-top:10px">平均<b>${(r.turns/w).toFixed(1)}ターン</b>（${r.min}〜${r.max}ターン）、先攻の勝率<b>${Math.round(100*r.first/w)}%</b>${r.draws?`、決着せず${r.draws}戦`:''}</p><p class="mini">市場で手に入れた側の勝率</p>${rows.map(([i,v])=>`<div class="bar"><span>${nm(i)}</span><i style="width:${v}%"></i><b>${v}%</b></div>`).join('')}<p class="mini">単純なCPUの結果なので、目安として見てください。</p>`:'<p>60ターン以内に1戦も決着しませんでした。</p>'}}
 const ROUND=()=>`どちらかが${C.goal}点に届いたら、後攻の手番まで終えたあと、先攻と後攻がもう1手番ずつ行う。最後に点の高い方が勝ち。同点なら、もう1手番ずつ続ける。`;
 function rules(btn){const fc=(...a)=>a.map(i=>face(i)).join('');
- open(`<h2>遊び方</h2><ul class="how"><li><span class="pic">${fc('dai','dai','musu')}</span><span><b>そろえて結ぶ</b>${C.pair==='same'?'同じ吉札2枚':'吉札2枚'}と「結ぶ」で点になる。大吉は${pts('dai')}点、中吉は${pts('chu')}点、小吉は${pts('sho')}点。</span></li><li><span class="pic"><span class="ball">${'<i></i>'.repeat(Math.min(3,C.energy))}</span></span><span><b>気力を払って札を使う</b>毎手番${C.keep&&C.refill==='fill'?`手札が${C.hand}枚になるまで引き`:`${C.hand}枚引き`}、気力は${C.energy}。札の丸い数字が必要な気力。${C.keep?`手番の終わりに${C.keep}枚まで残せる。`:''}</span></li><li><span class="pic">${fc('study','trade','love')}</span><span><b>市場でデッキを育てる</b>賽銭は毎手番${C.income}増える。${{both:`欲しい札を指名購入するか、${C.lot}賽銭のくじ引き購入で運だめし。`,buy:'欲しい札を指名購入する。',lot:`${C.lot}賽銭のくじ引き購入で手に入れる。`}[C.way]}${C.swap?`${C.swap}賽銭で市場の入替えもできる。`:''}</span></li><li><span class="pic"><span class="pt">${C.goal}点</span></span><span><b>${C.goal}点に届いたら決着へ</b>${C.last==='round'?'どちらかが届いたら、後攻の手番まで終え、もう1手番ずつ。最後に点の高い方が勝ち。':`先に${C.goal}点を目指す。`}</span></li></ul>${btn?`<div class="row"><button class="go" data-x>${btn}</button></div>`:''}<details><summary>細かいルールと札の一覧</summary><p>${C.last==='round'?ROUND():`先に${C.goal}点を取った方の勝ち。`}${!['off','round'].includes(C.last)?`先攻が${C.goal}点に届いても、後攻が最後の1手番を行い、点の高い方が勝ち。同点${{cont:'ならもう1ターン続ける',on:'は後攻の勝ち',first:'は先攻の勝ち'}[C.last]}。`:''}</p><ol><li>手番の初めに${C.keep&&C.refill==='fill'?`手札が${C.hand}枚になるまで引き`:`${C.hand}枚引き`}、気力が${C.energy}になる。</li><li>気力を払って札を好きなだけ使う。数字が必要な気力。</li><li>${C.pair==='same'?'同じ吉札2枚':'吉札2枚'}と「結ぶ」がそろえば点になる。</li><li>賽銭は毎手番${C.income}増え、持ち越せる。${C.way==='lot'?'':'指名購入なら、市場から好きな札を表示の賽銭で買える。'}${C.way==='buy'?'':`くじ引き購入なら、${C.lot}賽銭で市場の札のどれか1枚が当たる。`}${C.swap?`${C.swap}賽銭で市場の札をすべて入替えられる（何度でも）。`:''}${C.sale?`同じ手番に買うたび、次の購入が${C.sale}賽銭ずつ安くなる（最低1賽銭）。`:''}</li><li>市場は2人で共有。札が減るとすぐ補充される。</li><li>手に入れた札は捨て札へ。手番を終えるとき、${C.keep?`手札を${C.keep}枚まで残せる（凶と大凶は残せない）。ほかの手札は捨て札へ。`:'残りの手札は捨て札へ。'}</li><li>山札がなくなったら、捨て札をまぜて新しい山札にする。</li></ol><h3>札の一覧</h3>${IDS.filter(i=>C.cards[i].start||C.cards[i].w||i==='bad'&&C.send==='bad').map(i=>`<p class="mini">${need(i)}<b>${nm(i)}</b> ${text(i)}</p>`).join('')}</details>${btn?'':closeB}`)}
+ open(`<h2>遊び方</h2><ul class="how"><li><span class="pic">${fc('dai','dai','musu')}</span><span><b>そろえて結ぶ</b>${C.pair==='same'?'同じ吉札2枚':'吉札2枚'}と「結ぶ」で点になる。大吉は${pts('dai')}点、中吉は${pts('chu')}点、小吉は${pts('sho')}点。</span></li><li><span class="pic"><span class="ball">${'<i></i>'.repeat(Math.min(3,C.energy))}</span></span><span><b>気力を払って札を使う</b>毎手番${C.keep&&C.refill==='fill'?`手札が${C.hand}枚になるまで引き`:`${C.hand}枚引き`}、気力は${C.energy}。札の丸い数字が必要な気力。${C.keep?`手番の終わりに${C.keep}枚まで残せる。`:''}</span></li><li><span class="pic">${fc('study','trade','love')}</span><span><b>市場でデッキを育てる</b>賽銭は毎手番${C.income}増える。${{both:`欲しい札を指名購入するか、${C.lot}賽銭のくじ引き購入で運だめし。`,buy:'欲しい札を指名購入する。',lot:`${C.lot}賽銭のくじ引き購入で手に入れる。`}[C.way]}${C.swap?`${C.swap}賽銭で市場の入替えもできる。`:''}</span></li><li><span class="pic"><span class="pt">${C.goal}点</span></span><span><b>${C.goal}点に届いたら決着へ</b>${C.last==='round'?'どちらかが届いたら、後攻の手番まで終え、もう1手番ずつ。最後に点の高い方が勝ち。':`先に${C.goal}点を目指す。`}</span></li></ul>${btn?`<div class="row"><button class="go" data-x>${btn}</button></div>`:''}<details><summary>細かいルールと札の一覧</summary><p>${C.last==='round'?ROUND():`先に${C.goal}点を取った方の勝ち。`}${!['off','round'].includes(C.last)?`先攻が${C.goal}点に届いても、後攻が最後の1手番を行い、点の高い方が勝ち。同点${{cont:'ならもう1ターン続ける',on:'は後攻の勝ち',first:'は先攻の勝ち'}[C.last]}。`:''}</p><ol><li>手番の初めに${C.keep&&C.refill==='fill'?`手札が${C.hand}枚になるまで引き`:`${C.hand}枚引き`}、気力が${C.energy}になる。</li><li>気力を払って札を好きなだけ使う。数字が必要な気力。</li><li>${C.pair==='same'?'同じ吉札2枚':'吉札2枚'}と「結ぶ」がそろえば点になる。</li><li>賽銭は毎手番${C.income}増え、持ち越せる。${C.way==='lot'?'':'指名購入なら、市場から好きな札を表示の賽銭で買える。'}${C.way==='buy'?'':`くじ引き購入なら、${C.lot}賽銭で市場の札のどれか1枚が当たる。`}${C.swap?`${C.swap}賽銭で市場の札をすべて入替えられる（何度でも）。`:''}${C.sale?`同じ手番に買うたび、次の購入が${C.sale}賽銭ずつ安くなる（最低1賽銭）。`:''}</li><li>市場は2人で共有。札が減るとすぐ補充される。</li><li>手に入れた札は捨て札へ。手番を終えるとき、${C.keep?`手札を${C.keep}枚まで残せる（凶と大凶は残せない）。ほかの手札は捨て札へ。`:'残りの手札は捨て札へ。'}</li><li>気力0の札は、使ったら手番の終わりまで脇に置く。同じ手番にもう一度引くことはない。</li><li>山札がなくなったら、捨て札をまぜて新しい山札にする。</li></ol><h3>札の一覧</h3>${IDS.filter(i=>C.cards[i].start||C.cards[i].w||i==='bad'&&C.send==='bad').map(i=>`<p class="mini">${need(i)}<b>${nm(i)}</b> ${text(i)}</p>`).join('')}</details>${btn?'':closeB}`)}
 const HELP={
  point:()=>`<h2>得点の取り方</h2><p>${C.last==='round'?ROUND():`先に${C.goal}点で勝ち。`}${!['off','round'].includes(C.last)?`先攻が${C.goal}点に届いても、後攻が最後の1手番を行い、点の高い方が勝ち。同点${{cont:'ならもう1ターン続ける',on:'は後攻の勝ち',first:'は先攻の勝ち'}[C.last]}。`:''}${C.pair==='same'?'同じ吉札2枚':'吉札2枚'}と「結ぶ」を手札にそろえ、「結ぶ」を使うと点になります。</p><p>${['dai','chu','sho'].map(i=>`${nm(i)}2枚で${pts(i)}点`).join('、')}。</p><p>結んだ吉札は${C.tie==='out'?'ゲームから除外されます':'捨て札に戻り、また使えます'}。結び所の白いおみくじが今の得点です。</p>`,
  market:()=>`<h2>市場と賽銭</h2><p>賽銭は毎手番${C.income}増え、使わなければ持ち越せます。何回でも買えます。</p>${C.way==='lot'?'':'<p><b>指名購入</b>　欲しい札をタップし、表示の賽銭を払って買います。</p>'}${C.way==='buy'?'':`<p><b>くじ引き購入</b>　${C.lot}賽銭で、市場に並ぶ札のどれか1枚が当たります。どの札も同じ確率です。</p>`}${C.swap?`<p><b>入替え</b>　${C.swap}賽銭で、市場に並ぶ札をすべて新しくします。賽銭があれば何度でもできます。</p>`:''}${C.sale?`<p><b>まとめ買い割引</b>　同じ手番に1枚買うたび、次の購入が${C.sale}賽銭ずつ安くなります（最低1賽銭）。指名もくじ引きも対象で、手番が変わると元に戻ります。</p>`:''}<p>手に入れた札は捨て札に入り、捨て札が新しい山札になったあとに引けます。市場は2人で共有し、札が減るとすぐ補充されます。</p>`,
@@ -423,14 +426,14 @@ $('market').onclick=e=>{if(e.target.closest('#bLot'))return shake();if(e.target.
 const done=keep=>{const x=S.cur,n=S.pl[x].hand.length-keep.length;endTurn(S,keep);undo=[];sel=null;if(!two()){render();if(n&&S.over===null)land(x,n)}else $('hand').innerHTML='';cheer().then(next)};
 // 残す札を選んでから手番を終える
 $('bEnd').onclick=()=>{const p=S.pl[S.cur],a=p.hand,c=a.filter(i=>!ill(i)),b=count(a,'bad');if(!C.keep||!c.length)return done([]);
- const on=new Set();open(`<h2>次の手番に残す札</h2><p>${C.keep}枚まで選べます。${C.refill==='fill'?`次の手番は、残した札と合わせて${C.hand}枚になるまで引きます。`:`次の手番は、残した札とは別に${C.hand}枚引きます。`}</p>${b?`<p><b>大凶が${b}枚あるので、相手に${b*C.badPts}点入ります。</b></p>`:''}<div class="cards keep">${c.map(i=>face(i,'button')).join('')}</div>${[['山札',p.draw],['捨て札',p.disc]].map(([t,l])=>`<div class="inside"><b>${t} ${l.length}枚</b>${uniq(l).map(i=>`<i style="--c:${CARDS[i].c}">${nm(i)}${count(l,i)>1?`×${count(l,i)}`:''}</i>`).join('')||'<span>なし</span>'}</div>`).join('')}${p.draw.length<C.hand-(C.refill==='fill'?Math.min(C.keep,c.length):0)?'<p class="mini">山札がなくなると、捨て札をまぜて新しい山札にします。</p>':''}<div class="row foot"><button class="go" id="kEnd"></button></div>`);
+ const on=new Set();open(`<h2>次の手番に残す札</h2><p>${C.keep}枚まで選べます。${C.refill==='fill'?`次の手番は、残した札と合わせて${C.hand}枚になるまで引きます。`:`次の手番は、残した札とは別に${C.hand}枚引きます。`}</p>${b?`<p><b>大凶が${b}枚あるので、相手に${b*C.badPts}点入ります。</b></p>`:''}<div class="cards keep">${c.map(i=>face(i,'button')).join('')}</div>${[['山札',p.draw],['捨て札',[...p.disc,...(p.aside||[])]]].map(([t,l])=>`<div class="inside"><b>${t} ${l.length}枚</b>${uniq(l).map(i=>`<i style="--c:${CARDS[i].c}">${nm(i)}${count(l,i)>1?`×${count(l,i)}`:''}</i>`).join('')||'<span>なし</span>'}</div>`).join('')}${p.draw.length<C.hand-(C.refill==='fill'?Math.min(C.keep,c.length):0)?'<p class="mini">山札がなくなると、捨て札をまぜて新しい山札にします。</p>':''}<div class="row foot"><button class="go" id="kEnd"></button></div>`);
  const cs=[...dlg.querySelectorAll('.keep .card')],up=()=>{cs.forEach((e,k)=>{e.classList.toggle('sel',on.has(k));e.setAttribute('aria-pressed',on.has(k));e.disabled=!on.has(k)&&on.size>=C.keep});$('kEnd').textContent=on.size?`${on.size}枚残して手番を終える`:'残さず手番を終える'};
  cs.forEach((e,k)=>e.onclick=()=>{on.has(k)?on.delete(k):on.add(k);up()});up();
  $('kEnd').onclick=()=>{shut();done([...on].map(k=>c[k]))}};
 $('bRule').onclick=$('tRule').onclick=()=>rules();$('bSet').onclick=settings;$('bMenu').onclick=title;
 $('tLv').onclick=e=>{const l=e.target.closest('[data-lv]')?.dataset.lv;if(l){C.cpu=l;lvShow();save()}};
 $('tCont').onclick=resume;$('tCpu').onclick=()=>begins('cpu');$('tTwo').onclick=()=>begins('two');$('cord').innerHTML=knot.repeat(7);
-$('piles').onclick=e=>{const k=e.target.closest('[data-pile]')?.dataset.pile;if(!k)return;const a=S.pl[me()][k];open(`<h2>${{draw:'山札',disc:'捨て札',out:'除外'}[k]} ${a.length}枚</h2>${k==='draw'?'<p class="mini">種類ごとに並べています。引く順番とは違います。</p>':''}<div class="cards">${uniq(a).flatMap(i=>Array(count(a,i)).fill(face(i))).join('')||'<p>なし</p>'}</div>${closeB}`)};
+$('piles').onclick=e=>{const k=e.target.closest('[data-pile]')?.dataset.pile;if(!k)return;const a=S.pl[me()][k],z=k==='disc'?S.pl[me()].aside||[]:[];open(`<h2>${{draw:'山札',disc:'捨て札',out:'除外'}[k]} ${a.length}枚</h2>${k==='draw'?'<p class="mini">種類ごとに並べています。引く順番とは違います。</p>':''}<div class="cards">${uniq(a).flatMap(i=>Array(count(a,i)).fill(face(i))).join('')||'<p>なし</p>'}</div>${z.length?`<h3>脇に置いた札 ${z.length}枚</h3><p class="mini">手番の終わりに捨て札へ入ります。</p><div class="cards">${z.map(i=>face(i)).join('')}</div>`:''}${closeB}`)};
 $('seen').onclick=()=>{const o=1-me(),a=S.pl[o].hand,on=S.cur===o&&S.over===null;open(`<h2>${name(o)}の${on||!C.keep?'手札':'残した札'}</h2>${on||!C.keep?'':'<p class="mini">次の手番も手札にある札です。</p>'}${uniq(a).map(i=>`<p class="mini">${need(i)}<b>${nm(i)}${count(a,i)>1?'×'+count(a,i):''}</b> ${text(i)}</p>`).join('')||'<p>なし</p>'}${closeB}`)};
 $('stage').onclick=()=>open(`<h2>記録</h2>${[...S.log].reverse().map(l=>`<p class="mini"><b>${Math.ceil(l.turn/2)}ターン目 ${name(l.who)}</b> ${!l.i||/^(くじ|指名購入|.番の)/.test(l.t)?'':nm(l.i)+'：'}${l.t}</p>`).join('')||'<p>まだありません。</p>'}${closeB}`);
 function boot(d){let o=d?.S?d:null;if(!o)try{o=JSON.parse(localStorage.odb_omikuji2)}catch{}
