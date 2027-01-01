@@ -158,7 +158,7 @@ const CARDS={
  bad:{n:'大凶',start:0,w:0,s:'失点',c:'#16100e',t:()=>`使えない札。番の終わりに手札にあると、1枚につき相手に${C.badPts}点入る${C.badGo==='out'?'（そのあと除外）':''}。「結ぶ」か「健康」で除外できる。`}};
 const IDS=Object.keys(CARDS);
 // 遊びながら決まったルール。調整画面には出さない
-const FIXED={way:'both',pair:'same',tie:'keep',last:'round',send:'bad',badGo:'stay',sale:0,tradeDraw:0};
+const FIXED={refill:'fill',way:'both',pair:'same',tie:'keep',last:'round',send:'bad',badGo:'stay',sale:0,tradeDraw:0};
 const defaults=()=>({goal:10,hand:6,energy:3,income:3,slots:6,lot:2,swap:1,bonus:2,keep:2,refill:'fill',studyDraw:3,workKi:1,workDraw:1,tradeCoin:3,tradeDraw:0,sale:0,fightKyo:1,badPts:2,send:'bad',badGo:'stay',last:'round',cpu:'normal',healthDraw:1,tripDraw:2,musuDraw:1,daiKi:2,way:'both',pair:'same',tie:'keep',mode:'cpu',cards:Object.fromEntries(IDS.map(i=>[i,{pts:CARDS[i].pts,cost:CARDS[i].cost,start:CARDS[i].start,price:CARDS[i].price,w:CARDS[i].w}]))});
 let C=defaults();
 const cost=i=>C.cards[i].cost??99,pts=i=>C.cards[i].pts||0,luck=i=>!!CARDS[i].luck,ill=i=>i==='kyo'||i==='bad',nm=i=>CARDS[i].n;
@@ -385,17 +385,16 @@ function resume(){$('title').hidden=true;render();cheer().then(next)}
 // 進行中の対戦があるときだけ確かめてから新しく始める
 function begins(mode){const go=()=>{C.mode=mode;fresh()};if(!live())return go();
  open('<h2>新しく始める？</h2><p>途中の対戦は消えます。</p><div class="row"><button class="lite" data-x>やめる</button><button class="go" id="nGo">新しく始める</button></div>');$('nGo').onclick=go}
-const NUM=[['goal','勝利に必要な点',1,20],['hand','毎番引く枚数',1,10],['energy','毎番の気力',1,10],['income','毎番の賽銭',0,20],['slots','市場に並ぶ枚数',1,8],['lot','くじ引き購入の賽銭',1,20],['swap','市場の入替えの賽銭（0でなし）',0,20],['bonus','後攻の最初の追加枚数',0,5],['keep','番の終わりに残せる枚数',0,10],['musuDraw','結ぶで引く枚数',0,5],['daiKi','大吉を結んだとき増える気力',0,5],['studyDraw','学問で引く枚数',0,6],['workKi','仕事で増える気力',0,5],['workDraw','仕事で引く枚数',0,5],['tradeCoin','商売で得る賽銭',0,10],['healthDraw','健康で引く枚数',0,5],['tripDraw','旅立ちで引く枚数',0,6],['fightKyo','争い事で送る枚数',0,10],['badPts','大凶1枚で相手に入る点',0,10]];
-const SEL=[['refill','札を残した次の番の引き方',[['fill','残した札と合わせて決まった枚数になるまで引く'],['add','残した札とは別に、いつもの枚数を引く']]]];
+const NUM=[['goal','勝利に必要な点',1,20],['hand','番の初めの手札の枚数',1,10],['energy','毎番の気力',1,10],['income','毎番の賽銭',0,20],['slots','市場に並ぶ枚数',1,8],['lot','くじ引き購入の賽銭',1,20],['swap','市場の入替えの賽銭（0でなし）',0,20],['bonus','後攻の最初の追加枚数',0,5],['keep','番の終わりに残せる枚数',0,10],['musuDraw','結ぶで引く枚数',0,5],['daiKi','大吉を結んだとき増える気力',0,5],['studyDraw','学問で引く枚数',0,6],['workKi','仕事で増える気力',0,5],['workDraw','仕事で引く枚数',0,5],['tradeCoin','商売で得る賽銭',0,10],['healthDraw','健康で引く枚数',0,5],['tripDraw','旅立ちで引く枚数',0,6],['fightKyo','争い事で送る枚数',0,10],['badPts','大凶1枚で相手に入る点',0,10]];
 function settings(){
  const inp=(id,v,a,b)=>`<input id="${id}" type="number" inputmode="numeric" min="${a}" max="${b}" value="${v}"`;
- open(`<h2>ルールの調整</h2><div class="set">${NUM.map(([k,t,a,b])=>`<label for="s-${k}">${t}</label>${inp('s-'+k,C[k],a,b)}>`).join('')}${SEL.map(([k,t,o])=>`<label for="s-${k}">${t}</label><select id="s-${k}">${o.map(([v,n])=>`<option value="${v}"${C[k]===v?' selected':''}>${n}</option>`).join('')}</select>`).join('')}</div>
+ open(`<h2>ルールの調整</h2><div class="set">${NUM.map(([k,t,a,b])=>`<label for="s-${k}">${t}</label>${inp('s-'+k,C[k],a,b)}>`).join('')}</div>
  
  <h3>札ごとの設定</h3><p class="mini">「価格」は指名購入の賽銭。「出やすさ」は市場に並ぶ割合で、0なら並びません。初期値では小吉と凶を0にしています。</p><p class="mini">札の名前をタップすると効果が出ます。</p><button class="lite" id="sEff" style="margin-bottom:8px">すべての効果を表示</button><table><thead><tr><th>札</th><th>気力か点</th><th>初期</th><th>価格</th><th>出やすさ</th></tr></thead><tbody>${IDS.map(i=>{const c=C.cards[i],f=luck(i)?'pts':'cost';return i==='bad'?'':`<tr><td><button class="nm" data-eff="${i}" aria-expanded="false">${nm(i)}</button></td><td>${ill(i)?'':inp(`c-${i}-${f}`,c[f],0,9)+` aria-label="${nm(i)}の${luck(i)?'点':'気力'}">`}</td><td>${inp(`c-${i}-start`,c.start,0,20)} aria-label="${nm(i)}の初期枚数"></td><td>${ill(i)?'':inp(`c-${i}-price`,c.price,0,20)+` aria-label="${nm(i)}の価格">`}</td><td>${inp(`c-${i}-w`,c.w,0,20)} aria-label="${nm(i)}の出やすさ"></td></tr>`}).join('')}</tbody></table>
  <h3>自動対戦</h3><p class="mini">上の数値のまま、CPU同士を500戦させて長さと偏りを見ます。</p><button id="sSim">500戦ためす</button><div id="simOut" aria-live="polite"></div>
  <div class="row"><button class="lite" id="sDef">初期値に戻す</button><button class="lite" id="sBase">これを初期値にする</button><button class="lite" id="sCopy">設定をコピー</button><button class="go" id="sGo">この設定で${C.mode==='two'?'2人対戦':'CPU戦'}を始める</button></div>`);
  const read=()=>{const c=structuredClone(C),n=(id,old)=>{const e=$(id);return e.value===''||!isFinite(e.value)?old:Math.min(+e.max,Math.max(+e.min,Math.round(+e.value)))};
-  NUM.forEach(([k])=>c[k]=n('s-'+k,c[k]));SEL.forEach(([k])=>c[k]=$('s-'+k).value);IDS.forEach(i=>['pts','cost','start','price','w'].forEach(f=>{if($(`c-${i}-${f}`))c.cards[i][f]=n(`c-${i}-${f}`,c.cards[i][f])}));return c};
+  NUM.forEach(([k])=>c[k]=n('s-'+k,c[k]));IDS.forEach(i=>['pts','cost','start','price','w'].forEach(f=>{if($(`c-${i}-${f}`))c.cards[i][f]=n(`c-${i}-${f}`,c.cards[i][f])}));return c};
  const eff=(b,on)=>{const tr=b.closest('tr'),was=b.getAttribute('aria-expanded')==='true';if(was)tr.nextElementSibling.remove();b.setAttribute('aria-expanded',on);if(!on)return;const old=C;C=read();tr.insertAdjacentHTML('afterend',`<tr><td class="eff" colspan="5">${need(b.dataset.eff)}${text(b.dataset.eff)}</td></tr>`);C=old};
  const effs=()=>[...dlg.querySelectorAll('[data-eff]')],isOn=b=>b.getAttribute('aria-expanded')==='true',lab=()=>$('sEff').textContent=effs().every(isOn)?'効果をすべて隠す':'すべての効果を表示';
  effs().forEach(b=>b.onclick=()=>{eff(b,!isOn(b));lab()});
@@ -405,7 +404,7 @@ function settings(){
  $('sGo').onclick=()=>{const c=read();if(!IDS.some(i=>c.cards[i].start)){$('simOut').textContent='初期デッキが0枚です。1枚以上にしてください。';$('simOut').scrollIntoView();return}C=c;fresh()};
  const fill=c=>{const old=C;C=structuredClone(c);settings();C=old};$('sDef').onclick=()=>fill(base);
  $('sBase').onclick=()=>{setBase(read());$('sBase').textContent='初期値にしました'};
- $('sCopy').onclick=async()=>{const c=read(),t=[...NUM.map(([k,l])=>`${l}：${c[k]}`),...SEL.map(([k,l,o])=>`${l}：${o.find(x=>x[0]===c[k])[1]}`),...IDS.map(i=>`${nm(i)}：${luck(i)?`${c.cards[i].pts}点`:ill(i)?'':`気力${c.cards[i].cost}`} 初期${c.cards[i].start}${ill(i)?'':` 価格${c.cards[i].price}`} 出やすさ${c.cards[i].w}`)].join('\n');try{await navigator.clipboard.writeText(t);$('sCopy').textContent='コピーしました'}catch{$('sCopy').textContent='コピーできません'}};
+ $('sCopy').onclick=async()=>{const c=read(),t=[...NUM.map(([k,l])=>`${l}：${c[k]}`),...IDS.map(i=>`${nm(i)}：${luck(i)?`${c.cards[i].pts}点`:ill(i)?'':`気力${c.cards[i].cost}`} 初期${c.cards[i].start}${ill(i)?'':` 価格${c.cards[i].price}`} 出やすさ${c.cards[i].w}`)].join('\n');try{await navigator.clipboard.writeText(t);$('sCopy').textContent='コピーしました'}catch{$('sCopy').textContent='コピーできません'}};
  $('sSim').onclick=()=>{const old=C;C=read();const r=simulate(500);C=old;const w=r.n-r.draws,rows=IDS.filter(i=>r.c[i][0]>=20).map(i=>[i,Math.round(100*r.c[i][1]/r.c[i][0])]).sort((a,b)=>b[1]-a[1]);
   $('simOut').innerHTML=w?`<p style="margin-top:10px">平均<b>${(r.turns/w).toFixed(1)}ターン</b>（${r.min}〜${r.max}ターン）、先攻の勝率<b>${Math.round(100*r.first/w)}%</b>${r.draws?`、決着せず${r.draws}戦`:''}</p><p class="mini">市場で手に入れた側の勝率</p>${rows.map(([i,v])=>`<div class="bar"><span>${nm(i)}</span><i style="width:${v}%"></i><b>${v}%</b></div>`).join('')}<p class="mini">単純なCPUの結果なので、目安として見てください。</p>`:'<p>60ターン以内に1戦も決着しませんでした。</p>'}}
 const ROUND=()=>`どちらかが${C.goal}点に届いたら、後攻の番まで終えたあと、先攻と後攻がもう1番ずつ行う。最後に点の高い方が勝ち。同点なら、もう1番ずつ続ける。`;
@@ -442,7 +441,7 @@ function boot(d){let o=d?.S?d:null;if(!o)try{o=JSON.parse(localStorage.odb_omiku
  // なくなった札を使っている途中の対戦は続けられないので、設定だけ引き継ぐ
  if(o?.S?.pl&&[...o.S.market,...o.S.pl.flatMap(p=>[...deckOf(p),...p.out])].some(i=>i&&!CARDS[i]))o.S=null;
  // 初期値を更新した版。一度だけ新しい初期値にそろえる（同じ設定で遊んでいる対戦は残す）
- const V='8',flat=c=>JSON.stringify([...NUM,...SEL].map(([k])=>k==='mode'?0:c[k]).concat(IDS.map(i=>['pts','cost','start','price','w'].map(f=>c.cards[i][f]??0))));
+ const V='8',flat=c=>JSON.stringify(NUM.map(([k])=>c[k]).concat(IDS.map(i=>['pts','cost','start','price','w'].map(f=>c.cards[i][f]??0))));
  try{const v=localStorage.odb_omikujiV;localStorage.odb_omikujiV=V;
   if(v!==V){base=null;if(good(o?.C))o.C.last='round';if(!good(o?.C)||flat(o.C)!==flat(defaults()))o=null;setBase(defaults())}}catch{}
  if(!good(base))setBase(good(o?.C)?o.C:defaults()); // 初回は、いま使っている設定を初期値として引き継ぐ
