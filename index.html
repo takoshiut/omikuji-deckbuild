@@ -121,7 +121,7 @@ dialog.fest>*:not(.rain){position:relative}.bell{width:92px;height:104px;transfo
 dialog .x{position:sticky;top:-10px;z-index:3;width:44px;padding:0;margin:-10px -8px -34px auto;display:grid;place-items:center}dialog h3{font-size:16px;margin:18px 0 4px}
 dialog h2{padding-right:48px;min-height:32px}dialog p{margin:0 0 10px}dialog .row{display:flex;flex-wrap:wrap;gap:8px;margin-top:14px}dialog .row button{flex:1 0 auto}
 dialog .card{border:1px solid #d9c9b8;box-shadow:none}
-.keep{padding:12px 0 4px}.keep .card.sel{box-shadow:0 0 0 4px var(--red)}
+.keep{padding:12px 0 4px}.keep .card{height:118px}.keep strong{font-size:calc(22px/var(--tz,1))!important}dialog .foot{position:sticky;bottom:-18px;margin:10px -16px -18px;padding:10px 16px 18px;background:var(--paper)}.inside{display:flex;flex-wrap:wrap;gap:5px;align-items:center;margin-top:12px;font-size:15px}.inside b{width:100%}.inside i{font-style:normal;font-weight:700;padding:2px 8px;border:1px solid var(--c);border-radius:2px;color:var(--c);white-space:nowrap}.inside+.mini{margin:10px 0 0}.keep .card.sel{box-shadow:0 0 0 4px var(--red)}
 .opt{display:grid;gap:8px}.opt button{display:grid;grid-template-columns:58px 1fr;gap:12px;align-items:center;text-align:left;background:#f3e9dc;color:var(--ink);font-weight:500;padding:8px}
 .opt .card{width:58px;height:88px;padding:4px 2px}.opt .card strong{font-size:calc(17px/var(--tz,1))}.opt .card span{display:none}.opt .card em{font-size:calc(13px/var(--tz,1))}
 .opt b{display:block;font-size:17px}
@@ -432,8 +432,8 @@ $('market').onclick=e=>{if(e.target.closest('#bLot'))return shake();if(e.target.
  $('wGo').onclick=()=>{shut();undo=[];swapAll(S);render();flip()};return}const b=e.target.closest('[data-slot]');if(b)slot(+b.dataset.slot)};
 const done=keep=>{const x=S.cur,n=S.pl[x].hand.length-keep.length;endTurn(S,keep);undo=[];sel=null;if(!two()){render();if(n&&S.over===null)land(x,n)}else $('hand').innerHTML='';cheer().then(next)};
 // 残す札を選んでから番を終える
-$('bEnd').onclick=()=>{const a=S.pl[S.cur].hand,c=a.filter(i=>!ill(i)),b=count(a,'bad');if(!C.keep||!c.length)return done([]);
- const on=new Set();open(`<h2>次の番に残す札</h2><p>${C.keep}枚まで選べます。残した札は、次に引く${C.hand}枚とは別に使えます。</p>${b?`<p><b>大凶が${b}枚あるので、相手に${b*C.badPts}点入ります。</b></p>`:''}<div class="cards keep">${c.map(i=>face(i,'button')).join('')}</div><div class="row"><button class="go" id="kEnd"></button></div>`);
+$('bEnd').onclick=()=>{const p=S.pl[S.cur],a=p.hand,c=a.filter(i=>!ill(i)),b=count(a,'bad');if(!C.keep||!c.length)return done([]);
+ const on=new Set();open(`<h2>次の番に残す札</h2><p>${C.keep}枚まで選べます。残した札は、次に引く${C.hand}枚とは別に使えます。</p>${b?`<p><b>大凶が${b}枚あるので、相手に${b*C.badPts}点入ります。</b></p>`:''}<div class="cards keep">${c.map(i=>face(i,'button')).join('')}</div>${[['山札',p.draw],['捨て札',p.disc]].map(([t,l])=>`<div class="inside"><b>${t} ${l.length}枚</b>${uniq(l).map(i=>`<i style="--c:${CARDS[i].c}">${nm(i)}${count(l,i)>1?`×${count(l,i)}`:''}</i>`).join('')||'<span>なし</span>'}</div>`).join('')}${p.draw.length<C.hand?'<p class="mini">次の番は山札が足りないので、捨て札（今回捨てる札も）を切り直して引きます。</p>':''}<div class="row foot"><button class="go" id="kEnd"></button></div>`);
  const cs=[...dlg.querySelectorAll('.keep .card')],up=()=>{cs.forEach((e,k)=>{e.classList.toggle('sel',on.has(k));e.setAttribute('aria-pressed',on.has(k));e.disabled=!on.has(k)&&on.size>=C.keep});$('kEnd').textContent=on.size?`${on.size}枚残して番を終える`:'残さず番を終える'};
  cs.forEach((e,k)=>e.onclick=()=>{on.has(k)?on.delete(k):on.add(k);up()});up();
  $('kEnd').onclick=()=>{shut();done([...on].map(k=>c[k]))}};
